@@ -1,0 +1,387 @@
+/* Graphite glass with mint reserved for actions and progress. */
+:root {
+  --stroke:rgba(238,242,255,.13);
+  --sub:#b6b8bc;
+  --frost:linear-gradient(122deg,#ffffff05,transparent 60%),linear-gradient(160deg,#202126b3,#141519cc 80%);
+  --edge:inset 0 1px 0 #f8f8f90d, inset 0 -1px 0 #0002, 0 8px 32px #0000001a;
+  --smooth:cubic-bezier(.17,.77,.24,1);
+  background:#0d0e10;
+  scrollbar-gutter:stable;
+}
+body {
+  background:none;
+  min-height:100svh;
+  isolation:isolate;
+  overflow-wrap:break-word;
+}
+body::before {
+  content:"";
+  pointer-events:none;
+  position:fixed;
+  z-index:-2;
+  inset:0;
+  background:
+    radial-gradient(ellipse 53% 54% at 30% -15%,#6a717d57,transparent 92%),
+    radial-gradient(ellipse 39% 49% at 104% 42%,#4a515a36,transparent 90%),
+    linear-gradient(135deg,#101115,#0b0c0e 60%,#101115);
+}
+#workspace {--outer:clamp(23px,2.65vw,56px)}
+#frame {display:flex;flex-direction:column;min-height:100svh}
+main {width:100%;padding:clamp(30px,2.75vw,48px) 0 38px;margin:0 auto;flex:1 0 auto}
+main header {margin-bottom:24px}
+.panel,dialog,#profile,#sidebar,.date,.date-chip,#concept-preview {
+  background:var(--frost);
+  border:1px solid var(--stroke);
+  box-shadow:var(--edge);
+  -webkit-backdrop-filter:blur(21px) saturate(105%);
+  backdrop-filter:blur(21px) saturate(105%);
+}
+#sidebar {
+  background:linear-gradient(158deg,#f0f1f40c,transparent 50%),#181a1ec2;
+  box-shadow:inset 0 1px #f4f5f712,0 14px 50px #0002;
+}
+.dashgrid>.hero {
+  background:radial-gradient(ellipse 62% 134% at 94% 44%,#96a2b025,transparent 80%),linear-gradient(120deg,#292b30cc,#1d1e23cd 61%,#22252bcb);
+  box-shadow:inset 0 1px 0 #f0f1f415,0 10px 34px #0002;
+  border-color:#dfe1e52e;
+}
+.hero .visual {pointer-events:none}
+.general .visual {
+  display:grid;place-items:center;
+  background-image:linear-gradient(35deg,#e4e6ea21 1px,transparent 1px),
+                   linear-gradient(145deg,#e4e6ea2e 1px,transparent 1px);
+  background-size:24px 24px;
+}
+.general .visual img {width:68%;transform:rotate(-7deg);filter:drop-shadow(0 13px 16px #0d0e1077)}
+.general h2 {max-width:57%;font-size:clamp(1.6rem,5.9cqw,3.1rem)}
+.weekpad,.casebody .context,.finish,.lesson-summary {
+  background:radial-gradient(ellipse at 98% 6%,#ffffff08,transparent 78%),var(--frost)
+}
+.panel.atlas {background:radial-gradient(ellipse at 50% 47%,#656d7644,transparent 76%),var(--frost)}
+.knowledge {background:radial-gradient(ellipse at 63% 55%,#ffffff06,transparent 85%),var(--frost)}
+#profile,dialog,#concept-preview {background:linear-gradient(140deg,#303236eb,#15171bf5);box-shadow:inset 0 1px #fff1,0 20px 80px #0007}
+dialog::backdrop,#profile::backdrop {background:#07070894;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+dialog {overscroll-behavior:contain}
+body:has(dialog[open]) {overflow:hidden}
+#profile .small-link {padding:6px 0}
+#profile input:not([type="checkbox"]),.study input,.glossary input {font-size:1rem;background:#0c0d0f82}
+#profile .carry {display:flex;align-items:center;gap:6px}
+#profile h2 {overflow-wrap:anywhere}
+#profile .result-actions {gap:16px}
+#account {width:100%;min-height:68px;flex:none;overflow:hidden}
+#account strong {flex:none}
+#account span {min-width:0}
+#account b,#account small {display:block;text-overflow:ellipsis;overflow:hidden}
+#account.guest strong {background:linear-gradient(150deg,#e6e8ec30,#dddfe30d);border:1px solid #e5e7eb3d}
+#account.guest strong::before {content:"";height:21px;width:21px;background:radial-gradient(circle at 50% 27%,#d5f3ca 22%,transparent 25%),radial-gradient(ellipse 47% 44% at 50% 98%,#d5f3ca 85%,transparent 90%);border-radius:35%}
+#account.pending small {color:#dfcf93}
+#account svg {flex:none}
+.navitem {position:relative;isolation:isolate}
+.navitem[aria-current] {background:none;box-shadow:none}
+.navitem[aria-current]::before {
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;border:1px solid #ffffff1d;
+  background:linear-gradient(104deg,#ffffff12,#ffffff08);
+  box-shadow:inset 0 1px #ffffff0e,0 2px 14px #0001;
+}
+.navlabel {font-size:.75rem;letter-spacing:.115em;color:#a8aaae}
+#sidebar kbd,.who small {font-size:.75rem}
+#sidebar .navitem:hover {color:var(--mint)}
+#sidebar .brand img {flex:none}
+#greeting {font-weight:620;overflow-wrap:anywhere}
+.date {background:#eaecf009;font-variant-numeric:tabular-nums}
+.eyebrow,.shelfhead {font-size:.75rem}
+.btn {min-height:44px;transition:transform .22s var(--smooth),box-shadow .25s,background-color .25s,filter .25s}
+.btn.primary {
+  background:linear-gradient(120deg,#e1ffd2 15%,#b8f3a8);
+  border:1px solid #d5ffcb80;
+  box-shadow:inset 0 1px #fff9,0 2px 5px #1b1d2130,0 3px 22px #ccced21a;
+}
+.btn.primary:hover {box-shadow:inset 0 1px #fffa,0 4px 22px #baff9044}
+.btn:active,.ibt:active {transform:scale(.97)}
+.btn:disabled {opacity:.6;pointer-events:none}
+.ibt,.tile {transition:transform .22s var(--smooth),background-color .25s,color .2s,border-color .2s}
+.ibt:hover {background-color:#eaecf011}
+.row:hover .tile {background:#d7d9dd1f;transform:translateY(-2px)}
+.row .save {margin-right:-6px}
+button, input, a, summary {-webkit-tap-highlight-color:transparent}
+.meta,.link,.small-link,.row small,.mini>span {font-size:.875rem}
+#activity {margin:19px 0 16px}
+.dots button,.legend i {box-shadow:inset 0 1px #ffffff0a}
+.dots button {transition:transform .17s,box-shadow .17s}
+.dots button:disabled {opacity:.33;cursor:default;outline:none;transform:none}
+.d0 {background:#eff0f317}
+.d1 {background:#567460}.d2 {background:#8da890}.d3 {background:#c1fbad;box-shadow:0 0 9px #d1d3d72b}
+.heat,.legend,.weekdays2>div {font-size:.75rem}
+#daydesc {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.legend i {flex:none}
+.webview text {font-size:14px}
+.webview .mesh {stroke:#eaf1ff40}
+.webview .blob {filter:drop-shadow(0 0 9px #aeff8955)}
+.ring {box-shadow:0 0 23px #c7c9cd15,inset 0 0 2px #eff0f33b;background:conic-gradient(#ccffb2 0,#8fda9c var(--pct),#ffffff17 var(--pct))}
+.ring span {background:#1c1d21}
+.dashgrid select {
+  appearance:none;
+  padding:7px 28px 7px 11px;
+  font-size:.813rem;
+  background:#f3f4f608 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23c3dacb' stroke-width='1.8'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 8px center/13px;
+}
+select option {color:#edfff2;background:#202226}
+#sets .row>a {min-width:0}
+.shelfhead {color:#bdbfc3}
+.glossary summary {display:block;width:100%;font-size:1rem}
+.glossary details {padding:8px 2px}
+.glossary details p {font-size:1rem}
+.path-list {border-top:1px solid var(--stroke);padding-top:16px}
+.worked-result span {flex:1 1 190px;color:#dcdee2}
+.study p,.options label,.casebody .context p,#ask details p,#feedback:not(:empty) {font-size:1rem}
+#ask .options label:has(input:checked) {color:#edffe7;box-shadow:inset 0 1px #f9f9fa0a}
+#ask .options label:has(input:disabled) {cursor:auto}
+#ask .options label:has(input:disabled:checked) {background:#d5d7db17;border-color:#b4f49c99}
+#ask .options label:has(input:disabled:not(:checked)) {opacity:.68}
+#go {scroll-margin:24px}
+#ask summary .icon {width:17px;height:17px;transform:none}
+.context small a,.findings small a {text-decoration:underline;text-underline-offset:3px}
+.meter>div {flex:1;max-width:185px}
+.meter small {text-align:right}
+.footbtn {flex-wrap:wrap}
+.aboutline,.site-footer {
+  max-width:1370px;width:100%;display:flex;align-items:baseline;margin-inline:auto;gap:20px;
+  color:var(--sub);font-size:.875rem
+}
+.aboutline {margin-top:24px;justify-content:space-between;flex-wrap:wrap}
+.aboutline p {max-width:55ch;margin-top:12px}
+.aboutline details[open] summary {color:var(--mint)}
+.aboutline summary::before {content:'+'}
+.aboutline details[open] summary::before {content:'−'}
+.site-footer {border-top:1px solid var(--stroke);align-items:center;padding:19px 0 28px;flex-wrap:wrap;gap:16px}
+.footer-brand {display:flex;gap:6px;align-items:center;margin-right:auto;color:var(--ink);font-weight:620;letter-spacing:-.045em}
+.site-footer a:hover,.site-footer button:hover {color:var(--mint)}
+#toast {z-index:55;max-width:95vw;width:max-content}
+#searchbox {width:min(94vw,560px);padding:24px;overflow-x:hidden}
+#searchbox input {margin:20px 0 10px}
+#matches a {border-radius:10px;padding:13px 12px}
+#matches a:focus-visible {outline-offset:-3px}
+#matches small {font-size:.8125rem}
+#share-feedback:not(:empty) {margin:18px auto 0}
+#share-feedback img {max-width:100%}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #sidebar,.panel,dialog,#profile,#concept-preview {background-color:#1d1f23}
+}
+
+/* Clear the old lesson before revealing the next one. The sidebar and mobile top bar remain interactive. */
+@media(prefers-reduced-motion:no-preference) {
+  :root {view-transition-name:none;--slide:16px}
+  :root[data-direction=back] {--slide:-16px}
+  main {view-transition-name:workbook}
+  ::view-transition {pointer-events:none}
+  ::view-transition-group(workbook) {animation:none}
+  ::view-transition-image-pair(workbook) {isolation:isolate}
+  ::view-transition-old(workbook),::view-transition-new(workbook) {
+    height:auto;width:100%;object-fit:contain;object-position:top;mix-blend-mode:normal;transform-origin:center 20%;
+  }
+  ::view-transition-old(workbook) {animation:depart 90ms ease-out both;object-position:top}
+  ::view-transition-new(workbook) {animation:arrive 220ms var(--smooth) 90ms both}
+  @keyframes depart {to {opacity:0;transform:translateX(calc(-.55 * var(--slide)))}}
+  @keyframes arrive {from {opacity:0;transform:translateX(var(--slide)) translateY(5px)}}
+  dialog[open] {animation:surface .23s var(--smooth) both}
+  dialog[open]::backdrop {animation:veil .2s ease-out}
+  .save.kept .icon {animation:mark-in .28s var(--smooth)}
+  .meter .on:last-of-type,details[open]>p,.finish .tile {animation:surface .26s var(--smooth)}
+  @keyframes surface {from {opacity:0;transform:translateY(8px) scale(.985)}}
+  @keyframes veil {from {opacity:0}}
+  @keyframes mark-in {0%{transform:scale(.7)}60%{transform:scale(1.12)}}
+  @property --pct {syntax:"<percentage>";inherits:false;initial-value:0%}
+  .ring {animation:fill-in .7s .08s var(--smooth) backwards}
+  @keyframes fill-in {from {--pct:0%}}
+  .webview .blob {transform-origin:center;animation:grow .52s var(--smooth)}
+  @keyframes grow {from {transform:scale(.86);opacity:.4}}
+}
+@media(max-width:1190px) {
+  #workspace {--outer:21px}
+  .weekpad .topline small {font-size:12px}
+  .mini>span {font-size:12px}
+  .weekpad .topline {flex-wrap:wrap}
+  .meta {font-size:13px}
+}
+@media(min-width:811px) and (max-width:990px) {
+  #workspace {--outer:15px}
+  .knowledge .link {font-size:12px}
+  .mini>span {font-size:11px}
+  #sidebar kbd {font-size:11px}
+  .dashgrid .topline h3 {font-size:1rem}
+  .dashgrid .topline h3 .icon {display:none}
+  .num {font-size:41px}
+  .num span {font-size:22px}
+  .ring {width:64px}
+}
+@media(max-width:990px) {
+  .lesson-grid {grid-template-columns:minmax(0,1fr)}
+  .tree-layout {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:810px) {
+  :root {scrollbar-gutter:auto;--slide:10px}
+  #workspace {--outer:clamp(15px,4vw,28px)}
+  #sidebar {background:linear-gradient(142deg,#383a3eec,#131519f5 64%);inset:10px auto max(10px,env(safe-area-inset-bottom)) 10px}
+  #phone {position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#101114ed,#181a1ebd);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);margin:0 calc(0px - var(--outer));padding:14px var(--outer)}
+  #phone .brand {font-size:1.4rem}
+  #phone .brand img {width:21px;height:25px}
+  #phone .ibt {width:41px;height:39px}
+  #shade {animation:veil .23s ease-out}
+  main {padding:23px 0 34px}
+  main header {margin-bottom:20px}
+  html {scroll-padding-top:76px}
+  .weekpad .topline {gap:4px}
+  .casetop h1 {text-wrap:pretty}
+  .footbtn {gap:10px}
+  .footbtn .btn {flex:auto}
+  .webview {max-height:265px}
+  .webview text {font-size:14px}
+}
+@media(max-width:570px) {
+  #workspace {--pad:18px}
+  .hero .meta {font-size:12px}
+  .hero .eyebrow {font-size:11px}
+  .dashgrid>.hero {min-height:224px}
+  .hero .btn {font-size:.875rem}
+  .tile {width:37px;height:37px}
+  .topline h3,.weekpad h3,.knowledge h3 {font-size:1.05rem}
+  .mini>span,.legend,.heat {font-size:11px}
+  .weekdays2>div {font-size:12px}
+  .ring {width:76px}
+  .row small {font-size:.8rem}
+  .aboutline {gap:13px}
+  .site-footer {font-size:.8rem;gap:14px}
+  .site-footer button {font-size:inherit}
+  .options label,.casebody .context p {font-size:1rem}
+  .casebody .panel {padding:18px}
+  .btn {min-height:43px}
+  #daydesc {max-width:55%}
+  .page-head {flex-wrap:wrap}
+  .dashgrid select {font-size:12px}
+  .general h2 {max-width:61%;font-size:clamp(1.42rem,7.1cqw,1.93rem)}
+  .general .visual img {width:77%}
+  .row .save {width:42px}
+  .row .done {margin-left:46px}
+}
+@media(max-width:390px) {
+  .heat {grid-template-columns:25px 1fr}
+  .topline h3 {gap:6px;font-size:.98rem}
+  .practice .topline h3 svg {display:none}
+  .mini>span+span {padding-left:9%}
+  .weekpad .topline small {font-size:11px}
+  .weekpad .topline {flex-wrap:wrap}
+  .site-footer {gap:10px;font-size:12px}
+  .hero .meta {font-size:11px}
+  .eyebrow {font-size:.68rem}
+  .webview text {font-size:15px}
+  .webview tspan {font-size:13px}
+  .ring {width:67px}
+  .meter small {max-width:44%;font-size:12px}
+}
+@media(max-width:350px) {
+  #workspace {--outer:12px;--pad:15px}
+  .hero .btn {font-size:13px}
+  .site-footer .footer-brand {display:none}
+  .streak .num {font-size:38px}
+  .num span {font-size:20px}
+  .topline h3 {font-size:.96rem}
+  .weekpad .topline small {display:none}
+  .mini>span {font-size:11px}
+  .dashgrid select {padding-left:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .btn:hover,.btn:active,.row:hover .tile,.hero:hover .visual,.dots button:hover,.ibt:active {transform:none}
+}
+
+/* Keep month labels on the same baseline even with just 12px per week. */
+.months span {white-space:nowrap;overflow:visible}
+.months span:last-child {justify-self:end}
+#account.guest strong {height:37px}
+#account.guest strong::before {margin:auto}
+.ring-track {stroke:#3e4044}
+@media (max-width:390px){
+  .heat {column-gap:4px}
+  .hero .meta {gap:5px}
+  .hero .meta i {display:inline-block}
+  .hero .meta svg {display:none}
+  .mini {grid-template-columns:1.26fr .9fr 1.15fr}
+  .mini>span {text-wrap:balance}
+}
+@media (max-width:570px) {
+  .row>a:first-child {display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+  .row>a:first-child .tile {grid-column:1;grid-row:1/-1}
+  .row>a:first-child .done {grid-column:2;justify-self:start;margin-left:0;font-size:.75rem}
+}
+@media (min-width:811px) and (max-width:1050px) {
+  .webview {width:calc(100% + 22px);margin-inline:-11px}
+  .webview text {font-size:16px}
+  .webview tspan {font-size:14px}
+  #account {padding-inline:2px;gap:8px}
+  #account .icon {display:none}
+}
+@media (max-width:810px) {
+  #sidebar {overscroll-behavior:contain}
+}
+
+/* Live valuation example. Only the chosen multiple and price respond to a tap. */
+.hero .eyebrow {color:#e3e5e9}
+.valuation h2 {font-size:clamp(22px,6.26cqw,52px);letter-spacing:-.055em}
+.valuation-demo {
+  position:absolute;right:4.4%;top:50%;transform:translateY(-50%);width:35%;
+  padding:16px clamp(12px,3.1cqw,27px);border-radius:20px;
+  border:1px solid #ffffff25;background:linear-gradient(156deg,#ffffff0c,#ffffff02 52%),#12131780;
+  box-shadow:inset 0 1px #ffffff0d,0 6px 17px #00000019;
+  text-align:center;line-height:1.2;font-variant-numeric:tabular-nums;
+}
+.val-label,.val-formula {font-size:clamp(.7rem,2.1cqw,.85rem);line-height:1.4;color:#cdd0d6}
+.valuation-demo output {display:block;font-weight:610;font-size:clamp(27px,5.6cqw,44px);letter-spacing:-.06em;margin-top:2px}
+.val-bars {height:clamp(83px,17cqw,122px);display:flex;align-items:stretch;position:relative;margin:10px 0}
+.val-bars::before {
+  content:"";position:absolute;inset:0 0 26px;pointer-events:none;
+  background:linear-gradient(to right,#ffffff21 52%,transparent 52%) 0 0/6px 1px repeat-x,
+             linear-gradient(to right,#ffffff21 52%,transparent 52%) 0 50%/6px 1px repeat-x;
+  border-bottom:1px solid #ffffff2b;
+}
+.val-bars button {
+  display:flex;align-items:center;justify-content:end;flex-direction:column;
+  position:relative;height:100%;width:33.333%;color:var(--sub);padding:0 0 27px;
+  font-size:clamp(.72rem,2.25cqw,.9rem);font-weight:540;cursor:pointer;border-radius:9px;
+}
+.val-bars button i {
+  display:block;height:var(--h);width:54%;max-width:44px;
+  border-radius:6px 6px 0 0;background:linear-gradient(#9397a1,#595d67);
+  box-shadow:inset 0 1px 0 #ffffff63;transition:filter .2s,box-shadow .25s,transform .22s;
+  transform-origin:50% 100%;
+}
+.val-bars button span {position:absolute;bottom:2px;border:1px solid transparent;padding:1px 7px;border-radius:12px;line-height:1.25}
+.val-bars button:hover i {filter:brightness(124%)}
+.val-bars button[aria-pressed=true] i {
+  background:linear-gradient(180deg,#d6ffbf,#a2d795);
+  box-shadow:inset 0 1px #fff9,0 0 19px #cdffa936;
+}
+.val-bars button[aria-pressed=true] span {color:var(--mint);background:#ccffb612;border-color:#d9ffcd36}
+.val-formula span {padding:0 2px;color:#a1a2a7}
+.val-formula b {font-weight:600;color:#f6f6f7}
+@container (max-width:490px) {
+  .valuation-demo {right:3.5%;padding:14px 7px;border-radius:16px}
+  .valuation h2 {font-size:6.35cqw}
+  .valuation .btn {padding-inline:13px;font-size:13px}
+  .valuation .heroactions {gap:5px}
+  .val-bars {height:83px}
+  .val-label,.val-formula {font-size:11px}
+}
+@container (max-width:355px) {
+  .valuation-demo {position:relative;order:1;inset:auto;transform:none;width:100%;margin:18px 0 0;padding:12px 14px;
+    display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;align-items:center;column-gap:9px}
+  .val-bars {grid-area:1/2/4/3;margin:0;height:84px}
+  .val-bars button {font-size:12px}
+  .valuation h2 {font-size:clamp(25px,8.9cqw,31px);margin:15px 0 8px}
+  .valuation h2 br {display:none}
+  .valuation .heroactions {order:2;margin-top:17px;gap:12px}
+  .valuation .btn {padding-inline:18px;font-size:14px}
+  .valuation .meta {font-size:.8rem}
+  .val-label,.val-formula {font-size:12px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .val-bars button i {transition:none}
+}

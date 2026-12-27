@@ -1,5 +1,6 @@
-import {lessonFor,dayLabel} from './data.js';
-import {icon} from './ui.js';
+import { caseFor } from './cases.js?v=d6';
+import {lessonFor,dayLabel} from './data.js?v=d6';
+import {icon} from './ui.js?v=d6';
 
 export const branches=['Accounting','Valuation','Investing','Corporate finance','Markets','Finance math'];
 const subjects=['cash','layers','chart','pricing','bar','comparison'];
@@ -38,14 +39,15 @@ export function progress(state) {
   for(const [key,item] of Object.entries(state)) {
     const tree=key.startsWith('s');
     if(!item.play) continue;
-    const title=tree?topics[Number(key.slice(1))]?.[0]:lessonFor(Number(key)).title;
+    const scenario=key.startsWith('c');
+    const title=scenario?caseFor(key)?.title:tree?topics[Number(key.slice(1))]?.[0]:lessonFor(Number(key)).title;
     if(!title) continue;
-    if(item.done) {
+    if(item.done && !scenario) {
       if(tree) complete.add(Number(key.slice(1)));
       else if(credit[title]!==undefined) complete.add(credit[title]);
       if(title==='Profit margin'||title==='Friday case · Rising sales') complete.add(0);
     }
-    const start=item.started??(tree?null:Number(key));
+    const start=item.started??(tree||scenario?null:Number(key));
     const finish=item.done?(item.finished??start):null;
     for(const d of new Set([start,finish])) {
       if(d==null) continue;
@@ -68,41 +70,6 @@ function point(i,r) {
 }
 function polygon(radii) {
   return radii.map((r,i)=>point(i,r).join(',')).join(' ');
-}
-export function dashboard(today,state) {
-  const {activity,complete,scores}=progress(state);
-  const days=[...activity.keys()].filter(d=>activity.get(d).some(v=>v.done)).sort((a,b)=>a-b);
-  let streak=0,best=0,previous;
-  for(const d of days) {
-    streak=d===previous+1?streak+1:1;
-    best=Math.max(best,streak);
-    previous=d;
-  }
-  if(previous<today-1) streak=0;
-  const solved=Object.values(state).filter(v=>v.done);
-  const accuracy=solved.length?Math.round(100*solved.filter(v=>v.tries===1).length/solved.length)+'%':'—';
-  const end=today+6-((today+4)%7);
-  const cells=Array.from({length:112},(_,i)=>{
-    const d=end-111+i;
-    const list=activity.get(d)||[];
-    const count=list.filter(v=>v.done).length;
-    const label=dayLabel(d,{month:'short',day:'numeric'})+' · '+(list.map(v=>v.title+(v.done?' ('+v.tries+' '+(v.tries===1?'try':'tries')+')':' started')).join(', ')||'No activity');
-    return `<button class="day level${Math.min(3,count?count+1:list.length)}" ${d>today?'disabled':''} title="${label}" aria-label="${label}" ${d===today?'aria-current="date"':''}></button>`;
-  }).join('');
-  const radar=`<section class="panel block radar"><div class="panel-head"><h2>Knowledge radar</h2><a class="small-link" href="#tree">Skill tree ↗</a></div>
-    <svg viewBox="-170 -114 340 228" aria-label="Completed skills by branch" role="group">
-    ${[20,40,60,80].map(r=>`<polygon points="${polygon(scores.map(()=>r))}" class="web"/>`).join('')}
-    ${branches.map((_,i)=>`<path class="web" d="M0 0L${point(i,80)}"/>`).join('')}
-    <polygon points="${polygon(scores.map(v=>v*20))}" fill="#b2efb533" stroke="#cef2c3" stroke-width="2"/>
-    ${branches.map((name,i)=>{
-      const [x,y]=point(i,94), [px,py]=point(i,scores[i]*20);
-      return `<circle cx="${px}" cy="${py}" r="3" fill="#ddf4d8"/><a data-branch="${i}" href="#tree/${1+i*4}" aria-label="${name}, ${scores[i]} of 4"><text x="${x}" y="${y}" text-anchor="${Math.abs(x)<1?'middle':x>0?'start':'end'}">${name}<tspan x="${x}" dy="12">${scores[i]}/4</tspan></text></a>`;
-    }).join('')}</svg></section>`;
-  return {streak,best,radar,heat:`<section class="panel block heat"><div class="panel-head"><h2>Practice activity</h2><span>16 weeks</span></div>
-    <div class="calendar"><div class="weekdays"><span>Mon</span><span>Wed</span><span>Fri</span><span>Sun</span></div><div class="squares">${cells}</div></div>
-    <div class="legend-days"><span>Started</span><i class="level1"></i><span>Completed</span><i class="level2"></i><span>2+</span><i class="level3"></i></div>
-    <p id="day-info" role="status">Select a day to see your practice history.</p>
-    <div class="mini-stats"><span><b>${complete.size}/25</b>Tree skills</span><span><b>${solved.length}</b>Challenges solved</span><span><b>${accuracy}</b>First try</span></div></section>`};
 }
 export function treePage(state,selected) {
   const {complete}=progress(state);
@@ -136,7 +103,7 @@ export function treePage(state,selected) {
     need!==null?`<p>Start with <b>${topics[need][0]}</b> and complete the earlier skills in this branch.</p><a class="btn primary" href="#tree/${need}">Go to prerequisite</a>`:
     `<p>${method}</p><h3>Try it</h3><p>${question}</p><form id="tree-answer"><label>Answer (${unit})<input required inputmode="decimal" type="number" step="any" min="0" name="value"></label><button class="btn primary">Check answer</button></form><p role="status" class="feedback"></p><details class="hint"><summary>Hint</summary><p>${hint}</p></details>`;
   const first=branch<0?0:branch*4+1;
-  return `<div class="page-head"><div><h1 tabindex="-1">Skill tree</h1><p>Start at the center, then follow a branch. Matching daily challenges count here too.</p></div><span class="date-chip">${complete.size} of 25 complete</span></div>
+  return `<div class="page-head"><div><h1 tabindex="-1">Skill tree</h1><p>Start at the center, then follow a branch. Matching number exercises count here too.</p></div><span class="date-chip">${complete.size} of 25 complete</span></div>
     <div class="tree-layout"><section class="panel atlas"><div class="map-tools" role="group" aria-label="Skill tree zoom">
       <button data-zoom="-1" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
       <button data-zoom="0"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M7 3H4Q3 3 3 4V7M13 3h3q1 0 1 1v3M3 13v3q0 1 1 1h3M17 13v3q0 1-1 1h-3"/></svg>Fit</button>
@@ -222,7 +189,7 @@ export function bindTree(main,selected,state,change,refresh) {
 export function glossaryPage() {
   return `<div class="page-head"><h1 tabindex="-1">Finance glossary</h1></div><section class="panel block glossary">
     <input type="search" aria-label="Search terms" placeholder="Search terms or definitions">
-    ${topics.map(([name,definition],i)=>`<details><summary>${name}</summary><p>${definition}</p><a class="small-link" href="#tree/${i}">View skill ↗</a></details>`).sort().join('')}
+    ${topics.map(([name,definition],i)=>`<details><summary>${name}</summary><p>${definition}</p><a class="small-link" href="#tree/${i}">View skill</a></details>`).sort().join('')}
     <p hidden>No matches. Try a shorter term.</p></section>`;
 }
 
@@ -265,7 +232,7 @@ export function bindPreviews(main) {
     card.querySelector('p').textContent=topic?topic[1].split('. ')[0].replace(/\.?$/,'.'):definitions[branch];
     const more=card.querySelector('a');
     more.href=link.getAttribute('href');
-    more.textContent=topic?'View skill →':'Explore branch →';
+    more.textContent=topic?'View skill':'Explore branch';
     card.hidden=false;
     current.setAttribute('aria-describedby',card.id);
     const rect=link.getBoundingClientRect();

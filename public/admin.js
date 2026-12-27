@@ -1,5 +1,6 @@
-import {lessonFor} from './data.js'
-import {topics} from './course.js'
+import { caseFor } from './cases.js?v=d6'
+import {lessonFor} from './data.js?v=d6'
+import {topics} from './course.js?v=d6'
 const $=s=>document.querySelector(s),form=$('form'),view=$('#view'),msg=$('#msg'),out=$('#out')
 let days=30,seq=0,timer
 function lock(){seq++;view.replaceChildren();form.hidden=false;out.hidden=true;clearTimeout(timer)}
@@ -17,7 +18,7 @@ out.onclick=async()=>{lock();try{await call('logout',{});msg.textContent='Signed
 const iso=n=>new Date(n).toISOString().slice(0,10)
 const pct=(a,b)=>b?Math.round(100*a/b)+'%':'—'
 function title(k){
- try{return k.startsWith('s')?topics[+k.slice(1)][0]:lessonFor(+k).title+' · Day '+k}catch{return 'Lesson '+k}
+ try{return k.startsWith('c')?caseFor(k).title:k.startsWith('s')?topics[+k.slice(1)][0]:lessonFor(+k).title+' · Day '+k}catch{return 'Lesson '+k}
 }
 async function load(){
  const id=++seq

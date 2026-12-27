@@ -1,4 +1,4 @@
-import {visitor} from './metrics.js';
+import {visitor} from './metrics.js?v=d6';
 const endpoint='/api/progress';
 const sessionKey='fiscaily.session';
 const guest='fiscaily1';
@@ -10,11 +10,15 @@ export function storageKey() { return session ? 'fiscaily.user.'+session.local :
 function clean(data) {
   const valid={};
   for (const [key,item] of Object.entries(data || {})) {
-    if (!/^(?:[0-9]{1,6}|s[0-9]{1,2})$/.test(key) || !item || typeof item !== 'object') continue;
+    if (!/^(?:c?[0-9]{1,6}|s[0-9]{1,2})$/.test(key) || !item || typeof item !== 'object') continue;
     const entry={play:!!(item.play||item.done),done:!!item.done,saved:!!item.saved,
       tries:Number.isSafeInteger(item.tries) && item.tries>=0 ? item.tries : 0};
     for (const prop of ['started','finished','marked']) {
       if(Number.isSafeInteger(item[prop]) && item[prop]>=0) entry[prop]=item[prop];
+    }
+    if (key.startsWith('c') && Number.isSafeInteger(item.step) && item.step>=0 && item.step<=10) entry.step=item.step;
+    if(key.startsWith('c')) for(const prop of ['missed','reviewed']){
+      if(Number.isInteger(item[prop]) && item[prop]>0 && item[prop]<1024)entry[prop]=item[prop];
     }
     if (Number.isFinite(item.last)) entry.last=item.last;
     valid[key]=entry;
@@ -31,6 +35,14 @@ export function merge(remote,local) {
     const saved = (other.marked||0) > (item.marked||0) ? other.saved :
       (other.marked||0) < (item.marked||0) ? item.saved : other.saved||item.saved;
     result[key]={...best,play:item.play||other.play,saved,marked:Math.max(item.marked||0,other.marked||0)};
+    if (key.startsWith('c') && !best.done) {
+      result[key].step=Math.max(item.step || 0, other.step || 0);
+      result[key].tries=Math.max(item.tries, other.tries);
+    }
+    for(const prop of ['missed','reviewed']){
+      const mask=(item[prop]||0)|(other[prop]||0);
+      if(mask)result[key][prop]=mask;
+    }
     for (const prop of ['started','finished']) {
       const dates=[item[prop],other[prop]].filter(Number.isFinite);
       if (dates.length) result[key][prop]=Math.min(...dates);
@@ -46,12 +58,17 @@ async function api(key,method='GET',body) {
   if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw Error('Sync unavailable. Please try again shortly.');
   return response.json();
 }
-const account=document.querySelector('#account');
+let account;
 const dialog=document.querySelector('#profile');
 let queued=Promise.resolve();
 let onSync;
 function status(text) {
-  account.textContent=session ? session.name : 'Sign in';
+  const name=String(session?.username || session?.name || 'Sign in');
+  account.querySelector('b').textContent=name;
+  account.querySelector('strong').textContent=session ? name.slice(0,2).toUpperCase() : '';
+  account.querySelector('small').textContent=session ? text : 'Guest profile';
+  account.classList.toggle('guest',!session);
+  account.setAttribute('aria-label',session ? 'Account for '+name : 'Sign in');
   account.title=text;
   account.classList.toggle('pending',!!session && text!=='Synced');
   const note=dialog.querySelector('#syncNote');
@@ -152,7 +169,9 @@ function profile(){
  }
  status(account.title)
 }
+export const displayName=()=>session?.username || session?.name || '';
 export function setupAccount(refresh) {
+  account=document.querySelector('#account');
   onSync=refresh;
   status(session?'Connecting…':'Guest');
   account.onclick=()=>{

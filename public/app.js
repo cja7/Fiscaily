@@ -1,23 +1,29 @@
-import {track} from './metrics.js';
-import { bindPractice, validate, resultCard } from "./practice.js";
-import { dayAt, challengeNumber, lessonFor } from "./data.js";
-import { treePage, bindTree, glossaryPage, topics, bindPreviews } from "./course.js";
-import { setupAccount, storageKey, readState, synchronize } from "./account.js?v=2";
-import { homePage, dailyPage, collectionPage } from "./pages.js";
+import {track} from './metrics.js?v=d6';
+import { bindPractice, validate, resultCard } from "./practice.js?v=d6";
+import { dayAt, challengeNumber, lessonFor } from "./data.js?v=d6";
+import { treePage, bindTree, glossaryPage, topics, bindPreviews } from "./course.js?v=d6";
+import { setupAccount, storageKey, readState, synchronize, displayName } from "./account.js?v=d6";
 
-const main = document.getElementById("main");
-const nav = document.querySelector(".topnav");
-const navLinks = [...nav.querySelectorAll("a")];
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+import { dailyPage } from './pages.js?v=d6';
+import { shell, selectNav, transition, enter, toast, badges } from './shell.js?v=d6';
+import { casePage, reviewPage } from './case-view.js?v=d6';
+import { caseFor, practiceCases, launchDay } from './cases.js?v=d6';
+import { showDashboard, bookmark, shelf } from './dashboard.js?v=d6';
 
-let storageAvailable = true;
-let state = readState();
-let today = dayAt();
-let route = getRoute();
-let pageAnimation = null;
-let navigationSequence = 0;
+const main=document.getElementById('main');
+const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)');
+let storageAvailable=true;
+const state=readState();
+function reloadState() {
+  for(const key of Object.keys(state))delete state[key];
+  Object.assign(state,readState());
+}
+let today=dayAt();
+let route=getRoute();
+let navigationSequence=0;
+shell(()=>today);
 function changeEntry(day, change) {
-  if (storageAvailable) state = readState();
+  if (storageAvailable) Object.assign(state,readState());
   const entry = state[day] ?? {tries: 0};
   state[day] = {...entry, ...change(entry)};
   const updated=state[day];
@@ -30,45 +36,44 @@ function changeEntry(day, change) {
     synchronize();
   }
   catch { storageAvailable = false; }
+  badges(today,state);
   return state[day];
 }
+
 function getRoute() {
-  const hash = location.hash.slice(1);
+  const hash=location.hash.slice(1);
   const tree=/^tree(?:\/(\d+))?$/.exec(hash);
   if(tree) return {tab:'tree',day:topics[Number(tree[1])] ? Number(tree[1]) : 0};
-  if(hash==='glossary') return {tab:'glossary',day:today};
-  const archiveDay = /^skill\/(\d+)$/.exec(hash);
-  if (archiveDay && Number(archiveDay[1]) <= today) return {tab: "skills", day: Number(archiveDay[1])};
-  return {tab: ["skills", "archive", "bookmarks"].includes(hash) ? hash : "home", day: today};
-}
-function moveNavIndicator() {
-  const active = nav.querySelector('[aria-current="page"]');
-  if (!active) {nav.querySelector(".nav-glide").style.opacity=0;return;}
-  const indicator = nav.querySelector(".nav-glide");
-  indicator.style.width = `${active.offsetWidth}px`;
-  indicator.style.transform = `translateX(${active.offsetLeft}px)`;
-  indicator.style.opacity = 1;
-}
-function selectNav() {
-  navLinks.forEach(link => {
-    if (link.dataset.nav === route.tab) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  });
-  moveNavIndicator();
+  const number=/^skill\/(\d+)$/.exec(hash);
+  if(number && +number[1]<=today) return {tab:'skills',day:+number[1]};
+  if(hash==='skills'||hash==='daily') {
+    return {tab:'skills',day:today,key:today>=launchDay?'c'+today:undefined};
+  }
+  const retry=/^review\/(c\d{1,6})\/(\d)$/.exec(hash);
+  if(retry){
+    const item=caseFor(retry[1]), index=+retry[2];
+    if(item?.steps[index] && (item.day==null||item.day<=today) && (state[item.key]?.missed & (1<<index)))
+      return {tab:'review',day:item.day??today,key:item.key,index};
+    return {tab:'review',day:today};
+  }
+  if(hash.startsWith('challenge/')) {
+    const id=hash.slice(10);
+    const item=practiceCases.find(item=>item.id===id)||caseFor(id);
+    if(item && (item.day==null||item.day<=today)) return {tab:'skills',day:item.day??today,key:item.key};
+  }
+  return {tab:['glossary','archive','bookmarks','review'].includes(hash)?hash:'home',day:today};
 }
 let closePreview;
-function render(replay = false) {
+function render(replay=false) {
   closePreview?.();
   closePreview=undefined;
   main.onpointerdown=main.onkeydown=null;
-  selectNav();
-  if (route.tab === "home") {
-    main.innerHTML = homePage(today, state);
+  main.dataset.page=route.tab;
+  selectNav(route.tab);
+  badges(today,state);
+  if(route.tab==='home') {
+    showDashboard(main,today,state,displayName());
     updateClock();
-    const info=main.querySelector('#day-info');
-    for(const cell of main.querySelectorAll('.day')) {
-      cell.onfocus=cell.onmouseenter=cell.onclick=()=>info.textContent=cell.title;
-    }
   } else if(route.tab==='tree') {
     main.innerHTML=treePage(state,route.day);
     bindTree(main,route.day,state,changeEntry,render);
@@ -79,61 +84,67 @@ function render(replay = false) {
       for(const row of main.querySelectorAll('details')) row.hidden=!row.textContent.toLowerCase().includes(term);
       main.querySelector('.glossary > p').hidden=!!main.querySelector('details:not([hidden])');
     };
-  } else if (route.tab === "skills") {
-    main.innerHTML = dailyPage(route.day, today, state, replay);
-    bindPractice(main, lessonFor(route.day));
-  }
-  else main.innerHTML = collectionPage(route.tab, today, state);
-  if (route.tab==="home" || route.tab==="tree") closePreview=bindPreviews(main);
-  document.title = `${route.tab === "skills" ? lessonFor(route.day).title : main.querySelector("h1").textContent} · Fiscaily`;
+
+  } else if(route.tab==='review') {
+    if(route.key && (state[route.key]?.missed & (1<<route.index)))casePage(main,caseFor(route.key),state,changeEntry,enter,route.index);
+    else reviewPage(main,state,today);
+  } else if(route.key) {
+    casePage(main,caseFor(route.key),state,changeEntry,enter);
+  } else if(route.tab==='skills') {
+    main.innerHTML=dailyPage(route.day,today,state,replay);
+    bindPractice(main,lessonFor(route.day));
+  } else shelf(main,route.tab==='bookmarks',today,state);
+  if(route.tab==='home'||route.tab==='tree')closePreview=bindPreviews(main);
+  const title=route.tab==='skills'&&!route.key?lessonFor(route.day).title:route.tab==='home'?'One finance skill a day':main.querySelector('h1').textContent;
+  document.title=title+' · Fiscaily';
 }
 function dismissPreview() { closePreview?.(); }
 window.addEventListener('scroll',dismissPreview,{passive:true});
 window.addEventListener('resize',dismissPreview);
-function enter(element, distance = 6) {
-  if (reduceMotion.matches || !element?.animate) return;
-  return element.animate([{opacity: .35, transform: `translateY(${distance}px)`}, {opacity: 1, transform: "translateY(0)"}], {duration: 210, easing: "cubic-bezier(.2,.75,.25,1)"});
-}
-async function navigate() {
-  const next = getRoute();
-  if (next.tab === route.tab && next.day === route.day) return;
-  if(route.tab==='tree' && next.tab==='tree' && !main.inert) {
-    route=next;
-    const view=main.querySelector('.viewport');
-    const offset=[view.scrollLeft,view.scrollTop];
+
+function navigate() {
+  const sequence=++navigationSequence;
+  const next=getRoute();
+  if(next.tab===route.tab&&next.day===route.day&&next.key===route.key&&next.index===route.index){selectNav(next.tab);return}
+  const view=main.querySelector('.viewport');
+  if(next.tab==='tree'&&route.tab==='tree'&&view) {
+    const {scrollTop,scrollLeft}=view;
     const width=view.firstElementChild.style.width;
+    route=next;
     render();
     const updated=main.querySelector('.viewport');
     updated.firstElementChild.style.width=width;
-    updated.scrollTo(...offset);
-    enter(main.querySelector('.study'));
-    if(innerWidth<800) main.querySelector('.study').scrollIntoView({block:'nearest'});
+    updated.scrollTo(scrollLeft,scrollTop);
+    const panel=main.querySelector('.study');
+    enter(panel);
+    if(innerWidth<800) panel.scrollIntoView({block:'nearest'});
     return;
   }
-  const sequence = ++navigationSequence;
-  route = next;
-  selectNav();
-  pageAnimation?.cancel();
-  if (!reduceMotion.matches && main.animate) {
-    main.inert = true;
-    pageAnimation = main.animate([{opacity: 1}, {opacity: .16, transform: "translateY(-3px)"}], {
-      duration: 85, easing: "ease-in", fill: "both"
-    });
-    try { await pageAnimation.finished; } catch {}
-    if (sequence !== navigationSequence) return;
-    pageAnimation.cancel();
-  }
-  render();
-  main.inert = false;
-  window.scrollTo({top: 0, behavior: "instant"});
-  main.querySelector("h1").focus({preventScroll: true});
-  pageAnimation = enter(main);
+  const order=['home','skills','tree','review','archive','bookmarks','glossary'];
+  const direction=order.indexOf(next.tab)-order.indexOf(route.tab);
+  closePreview?.();
+  selectNav(next.tab);
+  transition(()=>{
+    if(sequence!==navigationSequence)return;
+    route=next;
+    render();
+    window.scrollTo({top:0,behavior:'instant'});
+    main.querySelector('h1').focus({preventScroll:true});
+  },direction);
 }
 function refreshDay() {
   const next = dayAt();
   if (today === next) return;
   today = next;
-  route = getRoute();
+
+  // Keep a lesson open across Eastern midnight. The next visit to Daily opens the new case.
+  if (route.tab==='skills') {
+    if(location.hash==='#skills'||location.hash==='#daily')
+      history.replaceState(null,'',route.key?'#challenge/'+route.key:'#skill/'+route.day);
+    badges(today,state);
+    return;
+  }
+  route=getRoute();
   render();
 }
 function focusStage(selector) {
@@ -191,6 +202,26 @@ function toggleBookmark(button) {
 main.addEventListener("click", async event => {
   const button = event.target.closest("button");
   if (!button) return;
+
+  if(button.dataset.save) {
+    const key=button.dataset.save;
+    const {saved}=changeEntry(key,old=>({saved:!old.saved}));
+    if(route.tab==='bookmarks') {
+      const filter=main.querySelector('#filter');
+      const i=[...main.querySelectorAll('[data-save]')].indexOf(button);
+      filter.oninput();
+      const next=main.querySelectorAll('[data-save]');
+      (next[i]||next[i-1]||filter).focus({preventScroll:true});
+    } else {
+      const template=document.createElement('template');
+      template.innerHTML=bookmark(key,state);
+      const updated=template.content.firstElementChild;
+      button.replaceWith(updated);
+      updated.focus({preventScroll:true});
+    }
+    toast(saved?'Saved to bookmarks':'Bookmark removed');
+    return;
+  }
   if (button.hasAttribute("data-bookmark")) { toggleBookmark(button); return; }
   if (button.id === "play" || button.id === "replay") {
     const replay = button.id === "replay";
@@ -241,15 +272,13 @@ document.querySelector(".skip").addEventListener("click", event => {
   main.focus();
 });
 window.addEventListener("hashchange", navigate);
-window.addEventListener("resize", moveNavIndicator);
-if (window.ResizeObserver) new ResizeObserver(moveNavIndicator).observe(nav);
-document.fonts?.ready.then(moveNavIndicator);
 window.addEventListener("storage", event => {
   if (event.key !== storageKey() && event.key !== null) return;
   const oldGuess = main.querySelector("#guess")?.value;
   const hintOpen = Boolean(main.querySelector(".hint")?.open);
   const editing = document.activeElement?.id === "guess";
-  state = readState();
+  reloadState();
+  if(main.querySelector('#ask') && !state[route.key]?.done) {badges(today,state);return}
   render();
   const guess = main.querySelector("#guess");
   if (guess && oldGuess !== undefined) {
@@ -278,6 +307,7 @@ function updateClock() {
 }
 setInterval(updateClock,30000);
 setupAccount(force=>{
-  state=readState();
-  if(force || !main.querySelector('#answer,#tree-answer')) render();
+  reloadState();
+  if(force || !main.querySelector('#answer,#tree-answer,#ask')) render();
+  else badges(today,state);
 });

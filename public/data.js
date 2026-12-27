@@ -1,4 +1,4 @@
-import { originals, glossary, scheduled } from "./activities.js";
+import { originals, glossary, scheduled } from "./activities.js?v=d6";
 const lessons = [
   {
     title: "Break-even pricing", topic: "Pricing",

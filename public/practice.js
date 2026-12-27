@@ -1,4 +1,4 @@
-import { formatNumber } from './data.js';
+import { formatNumber } from './data.js?v=d6';
 
 export function explain(lesson) {
   const [word, meaning] = lesson.term;

@@ -6,15 +6,15 @@
 
 A student club pays $240 to print 30 shirts but expects to sell only 20. What price covers the bill? At $8 a shirt, the club recovers just $160. The break-even price is **$12** because the 20 shirts it sells have to cover the entire order.
 
-That decision is the basis of the first lesson. Each daily challenge starts with a short explanation, gives students a scenario to solve, and offers a hint and a worked solution.
+That decision is the basis of the first lesson. In the new daily challenges, students also read charts, sort balance sheet items, adjust sliders and make business decisions. Each challenge includes a hint, feedback and a real-world takeaway.
 
 ![Mobile workbook showing the home page, contribution per sale lesson and branching skill tree](docs/workbook.webp)
 
 ## Learning design
 
-- **Daily practice.** Seven core topics rotate through scenarios with changing inputs. Everyone sees the same daily prompt at the same time, with a new one at midnight Eastern.
+- **Daily practice.** Starting December 27, 2026, the calendar cycles through 60 distinct challenges in eight formats. Everyone gets the same challenge at midnight Eastern. Each seven-day window includes three or four quantitative activities and at most two explicit calculations.
 - **Independent study.** A shared introductory skill opens six branches with four skills each. Students can work on accounting and finance math in parallel.
-- **Review.** Bookmarks, an activity calendar and a knowledge radar help students decide what to revisit. Guests can practice locally and optionally bring their progress into an account.
+- **Review.** Students can retry missed questions, bookmark challenges and revisit past cases in the archive. The dashboard shows practice streaks, activity and a knowledge radar. Guests can practice locally and optionally bring their progress into an account.
 
 ## Check the math
 
@@ -52,7 +52,10 @@ This repository is maintained separately from the live Cloudflare Pages deployme
 
 | Location | Responsibility |
 | --- | --- |
-| [data.js](public/data.js) and [activities.js](public/activities.js) | Lesson library, calendar, scenario generation |
+| [daily.js](public/daily.js) and [cases.js](public/cases.js) | Challenge calendar, scenarios, practice cases and answers |
+| [interact.js](public/interact.js) and [case-view.js](public/case-view.js) | Interactive controls, feedback and mistake review |
+| [dashboard.js](public/dashboard.js) and [shell.js](public/shell.js) | Dashboard, navigation and archive |
+| [data.js](public/data.js) and [activities.js](public/activities.js) | Original lessons and earlier daily exercises |
 | [course.js](public/course.js) | Prerequisites, glossary and progress views |
 | [practice.js](public/practice.js) | Interactive exercises and result cards |
 | [account.js](public/account.js) and [worker](public/_worker.js) | Guest progress, account sync, legacy key conversion and D1 storage |
@@ -63,6 +66,6 @@ This repository is maintained separately from the live Cloudflare Pages deployme
 
 The dashboard counts distinct browsers, which can differ from the number of students. A visitor can opt out through **Privacy** in the footer. The report separates saved account progress from activity recorded since tracking began. Self-reported challenge results are useful for product feedback and are unsuitable for grading.
 
-Email password recovery is not implemented. The tests check prompt completeness for the first 365 scheduled days, with independent numeric checks for the first seven. More coverage is planned in the [roadmap](docs/roadmap.md).
+Email password recovery is not implemented. The tests check format balance and repetition over a year of daily challenges, answer feedback, progress and release consistency. More coverage is planned in the [roadmap](docs/roadmap.md).
 
 Built by [cja7](https://github.com/cja7). The bundled Inter font includes its [SIL Open Font License](public/assets/Inter-LICENSE.txt).

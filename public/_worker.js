@@ -55,7 +55,7 @@ export default {async fetch(req,env){
  if(path==='/api/events'&&post){
   if(!visitor||!['visit','start','correct','incorrect','active'].includes(b.kind))return fail('Invalid event')
   if(await limited('event',600))return blocked()
-  const skill=/^(s([0-9]|1[0-9]|2[0-4])|[0-9]{1,6})$/.test(b.skill)?String(b.skill):''
+  const skill=/^(s([0-9]|1[0-9]|2[0-4])|c?[0-9]{1,6})$/.test(b.skill)?String(b.skill):''
   const source=['Instagram','Direct','Search','Other'].includes(b.source)?b.source:'Other'
   await db.batch([sql('INSERT INTO audience VALUES(?,?,?) ON CONFLICT(visitor) DO UPDATE SET last=excluded.last',visitor,now,now),event(b.kind,skill,source,b.kind==='active'?Math.max(0,Math.min(1800,Math.round(+b.seconds||0))):0)])
   return reply({})
