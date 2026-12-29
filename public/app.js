@@ -1,14 +1,15 @@
-import {track} from './metrics.js?v=d6';
-import { bindPractice, validate, resultCard } from "./practice.js?v=d6";
-import { dayAt, challengeNumber, lessonFor } from "./data.js?v=d6";
-import { treePage, bindTree, glossaryPage, topics, bindPreviews } from "./course.js?v=d6";
-import { setupAccount, storageKey, readState, synchronize, displayName } from "./account.js?v=d6";
+import {track} from './metrics.js?v=s8';
+import { bindPractice, validate, resultCard } from "./practice.js?v=s8";
+import { dayAt, challengeNumber, lessonFor } from "./data.js?v=s8";
+import { treePage, bindTree, glossaryPage, topics, bindPreviews } from "./course.js?v=s8";
+import { showSettings } from "./settings.js?v=s8";
+import { setupAccount, storageKey, readState, synchronize, displayName } from "./account.js?v=s8";
 
-import { dailyPage } from './pages.js?v=d6';
-import { shell, selectNav, transition, enter, toast, badges } from './shell.js?v=d6';
-import { casePage, reviewPage } from './case-view.js?v=d6';
-import { caseFor, practiceCases, launchDay } from './cases.js?v=d6';
-import { showDashboard, bookmark, shelf } from './dashboard.js?v=d6';
+import { dailyPage } from './pages.js?v=s8';
+import { shell, selectNav, transition, enter, toast, badges } from './shell.js?v=s8';
+import { casePage, reviewPage } from './case-view.js?v=s8';
+import { caseFor, practiceCases, launchDay } from './cases.js?v=s8';
+import { showDashboard, bookmark, shelf } from './dashboard.js?v=s8';
 
 const main=document.getElementById('main');
 const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)');
@@ -61,7 +62,7 @@ function getRoute() {
     const item=practiceCases.find(item=>item.id===id)||caseFor(id);
     if(item && (item.day==null||item.day<=today)) return {tab:'skills',day:item.day??today,key:item.key};
   }
-  return {tab:['glossary','archive','bookmarks','review'].includes(hash)?hash:'home',day:today};
+  return {tab:['glossary','archive','bookmarks','review','settings'].includes(hash)?hash:'home',day:today};
 }
 let closePreview;
 function render(replay=false) {
@@ -74,6 +75,8 @@ function render(replay=false) {
   if(route.tab==='home') {
     showDashboard(main,today,state,displayName());
     updateClock();
+  } else if(route.tab==='settings') {
+    showSettings(main);
   } else if(route.tab==='tree') {
     main.innerHTML=treePage(state,route.day);
     bindTree(main,route.day,state,changeEntry,render);
@@ -120,7 +123,7 @@ function navigate() {
     if(innerWidth<800) panel.scrollIntoView({block:'nearest'});
     return;
   }
-  const order=['home','skills','tree','review','archive','bookmarks','glossary'];
+  const order=['home','skills','tree','review','archive','bookmarks','glossary','settings'];
   const direction=order.indexOf(next.tab)-order.indexOf(route.tab);
   closePreview?.();
   selectNav(next.tab);
@@ -152,7 +155,7 @@ function focusStage(selector) {
   if (!target) return;
   target.focus({preventScroll: true});
   const rect = target.getBoundingClientRect();
-  if (rect.bottom > innerHeight - 24 || rect.top < 0) target.scrollIntoView({block: "center", behavior: reduceMotion.matches ? "instant" : "smooth"});
+  if (rect.bottom > innerHeight - 24 || rect.top < 0) target.scrollIntoView({block: "center", behavior: (document.documentElement.dataset.motion==='off'||reduceMotion.matches) ? "instant" : "smooth"});
 }
 function switchStage(replay, solved) {
   const oldHeight = main.querySelector(".practice").offsetHeight;
@@ -163,7 +166,7 @@ function switchStage(replay, solved) {
   const panel = main.querySelector(".practice");
   const heading = panel.querySelector("h2");
   heading.tabIndex = -1;
-  if (!reduceMotion.matches && panel.animate) {
+  if (!(document.documentElement.dataset.motion==='off'||reduceMotion.matches) && panel.animate) {
     const timing = {duration: 300, easing: "cubic-bezier(.2,.75,.25,1)"};
     panel.animate([{height:oldHeight+"px", overflow:"clip"}, {height:panel.offsetHeight+"px", overflow:"clip"}],timing);
     const ring = main.querySelector(".ring-ink");
@@ -175,7 +178,7 @@ function switchStage(replay, solved) {
 function showMistake(message, target) {
   const feedback = main.querySelector("#answer-feedback");
   feedback.textContent = message;
-  if (!reduceMotion.matches && target?.animate) {
+  if (!(document.documentElement.dataset.motion==='off'||reduceMotion.matches) && target?.animate) {
     target.animate([0,-3,2,-1,0].map(x=>({transform:"translateX("+x+"px)"})), {duration:230});
   }
   enter(feedback, 3);
@@ -308,6 +311,6 @@ function updateClock() {
 setInterval(updateClock,30000);
 setupAccount(force=>{
   reloadState();
-  if(force || !main.querySelector('#answer,#tree-answer,#ask')) render();
+  if(force || route.tab!=='settings' && !main.querySelector('#answer,#tree-answer,#ask')) render();
   else badges(today,state);
 });

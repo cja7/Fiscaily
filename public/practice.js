@@ -1,4 +1,4 @@
-import { formatNumber } from './data.js?v=d6';
+import { formatNumber } from './data.js?v=s8';
 
 export function explain(lesson) {
   const [word, meaning] = lesson.term;
@@ -94,7 +94,7 @@ function draw(form, lesson) {
   const estimate = v + (a.circle ? '%' : v === 1 ? ' month' : ' months');
   const output = form.querySelector('#estimate');
   if (estimate === output.textContent) return;
-  if (output.textContent && !slider.matches(':active') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (output.textContent && !slider.matches(':active') && !(document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)) {
     output.getAnimations().forEach(animation => animation.cancel());
     output.animate([{transform:'translateY(2px) scale(.97)',opacity:.7},{transform:'none',opacity:1}],{duration:165,easing:'ease-out'});
   }
@@ -186,38 +186,77 @@ export async function resultCard(title,number,tries) {
   card.width=1080;
   card.height=1350;
   const ctx=card.getContext('2d');
-  const wash=ctx.createLinearGradient(0,0,840,1350);
-  wash.addColorStop(0,'#091310');
-  wash.addColorStop(.66,'#18392d');
-  wash.addColorStop(1,'#3f7753');
+  await document.fonts.load('700 80px Inter').catch(()=>{});
+  const white='#f7f8fa', mint='#d0fbb9', gray='#b9bbc2';
+  function label(value,x,y,size,weight,color,align='left'){
+    ctx.textAlign=align;
+    ctx.font=weight+' '+size+'px Inter, sans-serif';
+    ctx.fillStyle=color;
+    ctx.fillText(value,x,y);
+  }
+  function line(x,y,w){
+    ctx.fillStyle='#ffffff29';
+    ctx.fillRect(x,y,w,2);
+  }
+  function ring(r,stroke,width,fill){
+    ctx.beginPath();
+    ctx.arc(540,478,r,0,Math.PI*2);
+    if(fill){ctx.fillStyle=fill;ctx.fill()}
+    ctx.strokeStyle=stroke;
+    ctx.lineWidth=width;
+    ctx.stroke();
+  }
+  const wash=ctx.createRadialGradient(450,255,30,500,420,945);
+  wash.addColorStop(0,'#303238');
+  wash.addColorStop(1,'#0d0e11');
   ctx.fillStyle=wash;
   ctx.fillRect(0,0,1080,1350);
   const logo=new Image();
   logo.src='./assets/fiscaily.svg';
   await logo.decode();
-  ctx.drawImage(logo,90,110,64,74);
-  ctx.fillStyle='#ddf4d8';
-  ctx.font='600 58px Inter, sans-serif';
-  ctx.fillText('Fiscaily',180,170);
-  ctx.fillStyle='#ffffff0e';
-  ctx.strokeStyle='#ddf4d85c';
-  ctx.lineWidth=2;
+  ctx.drawImage(logo,76,76,55,64);
+  label('Fiscaily',150,129,57,720,white);
+  label('DAILY CHALLENGE',820,119,26,650,gray,'right');
+  label('#'+String(number).padStart(3,'0'),1004,122,36,650,white,'right');
+  line(76,204,928);
+  ring(219,'#ffffff13',2);
+  ctx.setLineDash([3,9]);
+  ring(185,'#ffffff4a',15);
+  ctx.setLineDash([]);
+  ring(153,'#ffffff28',2,'#ffffff06');
+  const metal=ctx.createLinearGradient(470,360,615,595);
+  metal.addColorStop(0,'#efffe6');
+  metal.addColorStop(1,'#a9ed8e');
+  ctx.shadowColor='#b9ff922e';
+  ctx.shadowBlur=64;
+  ring(121,'#eaffdb',3,metal);
+  ctx.shadowBlur=0;
   ctx.beginPath();
-  ctx.roundRect(72,345,936,650,50);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle='#ddf4d8';
-  ctx.font='500 36px Inter, sans-serif';
-  ctx.fillText('Daily challenge  #'+number,130,470);
-  ctx.font='600 78px Inter, sans-serif';
-  ctx.fillText(title,130,640,810);
-  ctx.font='500 44px Inter, sans-serif';
-  ctx.fillText('Solved in '+tries+(tries===1?' try':' tries'),130,770);
-  ctx.fillStyle='#ddf4d8';
-  ctx.fillRect(130,874,820,8);
-  ctx.font='500 38px Inter, sans-serif';
-  ctx.fillText('One finance skill a day.',90,1190);
-  ctx.fillText('@fiscaily',800,1190);
+  ctx.moveTo(486,478);ctx.lineTo(525,517);ctx.lineTo(597,439);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='#192119';ctx.lineWidth=21;ctx.stroke();
+  let rows=[],size=94;
+  for(;size>20;size-=2){
+    ctx.font='700 '+size+'px Inter, sans-serif';
+    rows=[];
+    for(const word of title.trim().split(/\s+/)){
+      const last=rows.length-1;
+      if(last>=0 && ctx.measureText(rows[last]+' '+word).width<=922) rows[last]+=' '+word;
+      else rows.push(word);
+    }
+    if(rows.length*size*1.1<=270 && rows.every(row=>ctx.measureText(row).width<=922)) break;
+  }
+  rows.forEach((row,i)=>label(row,540,858+size*(.34+1.1*(i-(rows.length-1)/2)),size,700,white,'center'));
+  const result='Solved in '+tries+(Number(tries)===1?' try':' tries');
+  ctx.font='600 42px Inter, sans-serif';
+  const w=ctx.measureText(result).width+94;
+  ctx.beginPath();ctx.roundRect(540-w/2,1023,w,96,48);
+  ctx.fillStyle='#cbffaf12';ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle='#cbffaf40';ctx.stroke();
+  label(result,540,1086,42,600,mint,'center');
+  line(76,1190,928);
+  label('One finance skill a day.',76,1280,35,500,gray);
+  label('@fiscaily',1004,1280,35,600,white,'right');
   const link=document.createElement('a');
   link.download='Fiscaily-'+number+'.png';
   link.href=card.toDataURL();

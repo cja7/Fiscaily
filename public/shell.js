@@ -1,5 +1,5 @@
-import { icon } from './ui.js?v=d6';
-import { search, todayKey } from './dashboard.js?v=d6';
+import { icon } from './ui.js?v=s8';
+import { search, todayKey } from './dashboard.js?v=s8';
 
 const nav=document.querySelector('#sidebar');
 const shade=document.querySelector('#shade');
@@ -21,7 +21,7 @@ export function toast(message) {
 }
 
 export function enter(element,distance=12) {
-  if(reduce.matches||!element?.animate)return;
+  if((document.documentElement.dataset.motion==='off'||reduce.matches)||!element?.animate)return;
   element.animate([
     {opacity:.18,transform:'translateY('+distance+'px)'},
     {opacity:1,transform:'none'}
@@ -32,9 +32,9 @@ export function enter(element,distance=12) {
 let currentTransition;
 export function transition(update,direction) {
   currentTransition?.skipTransition();
-  if(reduce.matches || !document.startViewTransition || document.visibilityState!=='visible') {
+  if((document.documentElement.dataset.motion==='off'||reduce.matches) || !document.startViewTransition || document.visibilityState!=='visible') {
     update();
-    if(!reduce.matches) enter(document.querySelector('main'));
+    if(!(document.documentElement.dataset.motion==='off'||reduce.matches)) enter(document.querySelector('main'));
     return;
   }
   document.documentElement.dataset.direction=direction<0?'back':'next';
@@ -72,6 +72,7 @@ export function shell(today) {
     <div class="navlabel">Library</div>
     ${link('review','Review','undo')}${link('archive','Archive','archive')}${link('bookmarks','Bookmarks','bookmark')}${link('glossary','Glossary','readings')}
     <div class="filler"></div>
+    ${link('settings','Settings','gear')}
     <button class="who guest" id="account"><strong></strong><span><b>Sign in</b><small>Guest profile</small></span>${icon('more')}</button>`;
   phone.innerHTML=mark+`<button aria-label="Open menu" class="ibt" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button>`;
   let isCompact=false;
@@ -126,7 +127,7 @@ export function selectNav(tab) {
   if(target===old)return;
   old?.removeAttribute('aria-current');
   target.setAttribute('aria-current','page');
-  if(!old||mobile.matches||reduce.matches||!target.animate||!('pseudoElement' in KeyframeEffect.prototype))return;
+  if(!old||mobile.matches||(document.documentElement.dataset.motion==='off'||reduce.matches)||!target.animate||!('pseudoElement' in KeyframeEffect.prototype))return;
   const glide=target.animate([{transform:'translateY('+(old.offsetTop-target.offsetTop)+'px)'},{transform:'none'}],
     {duration:290,pseudoElement:'::before',easing:'cubic-bezier(.19,.81,.26,1)'});
   if(!glide.effect?.pseudoElement) glide.cancel();

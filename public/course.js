@@ -1,6 +1,6 @@
-import { caseFor } from './cases.js?v=d6';
-import {lessonFor,dayLabel} from './data.js?v=d6';
-import {icon} from './ui.js?v=d6';
+import { caseFor } from './cases.js?v=s8';
+import {lessonFor,dayLabel} from './data.js?v=s8';
+import {icon} from './ui.js?v=s8';
 
 export const branches=['Accounting','Valuation','Investing','Corporate finance','Markets','Finance math'];
 const subjects=['cash','layers','chart','pricing','bar','comparison'];
@@ -133,7 +133,7 @@ export function bindTree(main,selected,state,change,refresh) {
     const centerX=(view.scrollLeft+view.clientWidth/2)/map.clientWidth;
     const centerY=(view.scrollTop+view.clientHeight/2)/map.clientHeight;
     const begin=performance.now();
-    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:340;
+    const duration=(document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)?0:340;
     if(duration && button.animate) {
       button.getAnimations().filter(a=>a.id==='zoom-pop').forEach(a=>a.cancel());
       button.animate([

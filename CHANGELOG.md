@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 · Settings and themes
+
+- Added a Settings page with appearance previews, synced preferences, motion controls, username changes and session management.
+- Added the Mint and Graphite 2.0 themes, flat illustrations selected by topic and the refreshed PNG result card.
+- Added Worker integration tests against a temporary SQLite database.
+
 ## 2026-12-26 · Dashboard and interactive challenges
 
 - Updated the dashboard with a charcoal and sage theme, practice streaks, an activity calendar and a knowledge radar.

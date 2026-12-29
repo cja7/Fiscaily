@@ -1,7 +1,7 @@
-import {icon} from './ui.js?v=d6';
-import {dayLabel,challengeNumber,lessonFor,topicIcons} from './data.js?v=d6';
-import {progress,topics,branches} from './course.js?v=d6';
-import {practiceCases,caseFor,launchDay} from './cases.js?v=d6';
+import {icon} from './ui.js?v=s8';
+import {dayLabel,challengeNumber,lessonFor,topicIcons} from './data.js?v=s8';
+import {progress,topics,branches} from './course.js?v=s8';
+import {practiceCases,caseFor,launchDay} from './cases.js?v=s8';
 
 const list=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const monthDay=day=>dayLabel(day,{month:'short',day:'numeric'});
@@ -116,7 +116,7 @@ function bindValuation(main) {
     const result=main.querySelector('#estimate');
     main.querySelector('#factor').textContent=multiple;
     result.textContent='$'+6*multiple+'M';
-    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if(!(document.documentElement.dataset.motion==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches))
       result.animate([{opacity:.45,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
   });
 }
@@ -140,7 +140,7 @@ export function showDashboard(main,today,state,name) {
     <div class="dashgrid"><section class="panel hero ${item.valuation?'valuation':'general'}">
     ${item.valuation?valuationDemo():previewArt(item)}
     <div class="eyebrow"><i class="live"></i> Daily challenge <span> / </span> #${challengeNumber(today)}</div>
-    <h2>${item.valuation?'What’s a <br>company worth?':item.title}</h2>
+    <h2>${item.valuation?'What’s a <br>company worth?':item.title.replace(/(\S+)$/, '<span>$1</span>')}</h2>
     <div class="meta">${item.kind} <i></i> ${item.level||"Practice"} <i></i> ${icon('clock')} ${item.mins} min</div>
     <div class="heroactions"><a class="btn primary" href="#skills">${action}</a>${bookmark(key,state)}</div></section>
     ${week(today,activity,streak,best)}${heat(complete,solved)}${radar(scores)}</div>
@@ -189,28 +189,43 @@ export function search(dialog,today) {
 }
 
 
-function previewArt(item){
- const step=item.steps?.[0];
- if(!step?.type)return '<div class="visual" aria-hidden="true"><img alt="" src="./assets/workbook.svg"></div>';
- const shape=(x,y,w,h,fill='#ffffff12',r=7)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
- const line=(d,color='#bcf4a6',width=4)=>`<path d="${d}" fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="${width}"/>`;
- const mint='#c2f6af',blue='#b9d4fc',fog='#90959f',peach='#f8c9a6';
- const shapes={
-  g:()=>[60,90,120].map(y=>line('M29 '+y+'h152','#ffffff24',1)).join('')+
-    line('M'+step.values.map((v,i)=>(31+i*29)+','+(131-v*80/Math.max(...step.values))).join(' L'))+
-    step.values.map((v,i)=>shape(27+29*i,127-v*80/Math.max(...step.values),8,8,mint,4)).join(''),
-  d:()=>line('M54 89H88V59H139M88 89V119H139',fog,3)+shape(28,70,40,40,mint,12)+line('M40 89h16m-6-6 6 6-6 6','#203224',3)+shape(124,44,55,30,blue)+shape(124,104,55,30,peach)+line('M138 59h27M138 119h27','#20232b',3),
-  s:()=>shape(29,49,70,38,mint)+shape(111,49,70,38)+shape(29,96,70,38)+shape(111,96,70,38,blue)+line('M82 110l-18-13 22-6-5 8 12 12-5 5-12-12Z','#f8fafc',2),
-  l:()=>[60,91,122].map((y,i)=>shape(28,y,154,6)+shape(28,y,[55,115,83][i],6,[mint,blue,peach][i])+shape([74,134,102][i],y-6,18,18,'#eef1f4',9)).join(''),
-  m:()=>line('M32 104l30-21 27 11 30-42 25 19 31-28m-19 1 19-1-1 19',blue)+line('M32 119l32-14 30 16 26-22 54 31m-4-17 4 17-17 1',peach),
-  a:()=>[46,72,98,124].map((y,i)=>shape(28,y,73-i*6,9,fog,4)+shape(132,y,45,9,i===1?peach:mint,4)).join('')+line('M23 65h159v24H23z',peach,1.5),
-  f:()=>shape(25,48,75,80)+shape(110,48,75,80)+line('M47 74l30 30m0-30-30 30',peach,7)+line('M128 89l13 14 25-29',mint,7),
-  c:()=>shape(25,48,75,40)+shape(110,48,75,40)+shape(25,95,75,40)+shape(110,95,75,40)+line('M51 68h22M62 57v22M136 68h22M54 107l16 16m0-16-16 16M136 115h22',mint)+shape(144,102,6,6,mint)+shape(144,122,6,6,mint)
- };
- return `<div class="visual" aria-hidden="true"><svg class="daily-preview" viewBox="0 0 210 160">
- <defs><linearGradient id="slate" x2="1" y2="1"><stop stop-color="#41454d"/><stop offset="1" stop-color="#1b1d23"/></linearGradient></defs>
- <rect x="3" y="3" width="204" height="154" rx="20" fill="url(#slate)" stroke="#ffffff40"/>
- ${shape(24,21,8,8,mint)}${shape(38,21,8,8,fog)}${shape(52,21,8,8,fog)}
- ${shapes[step.type]()}</svg></div>`;
-}
 
+const bankArt=`<path d="M47 90L129 45L211 90V100H47Z" fill="#379365"/><path d="M67 86L129 53L191 86Z" fill="#e2fae7"/>
+<path d="M57 100H201V109H57ZM56 177H202V187H56ZM46 187H212V198H46Z"/>
+<path d="M66 109H82V177H66ZM102 109H118V177H102ZM140 109H156V177H140ZM176 109H192V177H176Z"/>
+<circle cx="129" cy="74" r="7" fill="#398758"/>
+`;
+// Original flat illustrations share one outline, palette and coin motif.
+const scenes={
+ bank:bankArt,
+ shop:`<path d="M60 95H198V190H60Z"/><path fill="var(--jade)" d="M61 65H197L213 98H45Z"/><path d="M89 65L78 98H111L116 65ZM147 65L148 98H181L173 65Z"/>
+ <path fill="var(--jade)" d="M45 98Q61 132 78 98Q94 132 111 98Q130 132 148 98Q164 132 181 98Q197 132 213 98Z"/><path d="M79 129H126V168H79Z"/><path fill="var(--jade)" d="M144 129H181V190H144Z"/><path d="M94 150l11-11m-3 18 12-12M55 191H204"/> `,
+ wallet:`<path fill="var(--jade)" d="M47 104Q45 88 59 83L166 48Q180 45 180 64V132H47Z"/><path d="M79 105l84-44 20 48Z"/><rect x="47" y="96" width="157" height="96" rx="16"/><path d="M59 111H190M59 178H190" stroke-dasharray="4 6"/><rect x="142" y="124" width="70" height="35" rx="9" fill="var(--jade)"/><circle cx="161" cy="141" r="6"/>`,
+ chart:`<rect x="44" y="62" width="168" height="126" rx="13"/><path d="M44 88H212M60 74h1m10 0h1m10 0h1"/><path fill="var(--jade)" d="M67 167V148H86V167ZM103 167V130H122V167ZM139 167V117H158V167Z"/><path d="M66 133l42-27 21 4 54-57m-23 2 24-3-1 24" fill="none" stroke="var(--deep)" stroke-width="7"/>`,
+ boxes:`<path d="M49 122H126V189H49ZM126 122H203V189H126ZM86 55H163V122H86Z"/><path fill="var(--jade)" d="M115 55h19v32l-10-5-9 5ZM78 122h19v32l-9-5-10 5ZM155 122h19v32l-10-5-9 5Z"/><path d="M61 176h19m-19-8h12m25-58h14"/>`,
+ receipt:`<path d="M68 48l16 9 16-9 16 9 16-9 16 9 16-9 16 9v143l-16-9-16 9-16-9-16 9-16-9-16 9-16-9Z"/><path d="M86 82h76m-76 18h40m20 0h16m-76 18h30m30 0h16m-76 36h76" stroke-dasharray="6 4"/><circle cx="151" cy="123" r="33" fill="var(--jade)"/><path d="M134 124l11 10 21-23" fill="none" stroke-width="6"/>`,
+ ticket:`<g transform="rotate(-18 130 130)"><path d="M42 82H212V112a16 16 0 0 0 0 32v29H42v-29a16 16 0 0 0 0-32Z"/><path d="M163 83v90" stroke-dasharray="6 6"/><path fill="var(--jade)" d="M107 96l10 20 23 3-17 16 5 22-21-11-20 11 4-22-17-16 23-3Z"/></g>`,
+ truck:`<path d="M44 79H146V165H44ZM146 107h36l29 34v24h-65Z"/><path fill="var(--jade)" d="M160 117h28l19 24h-47ZM44 79h102v60H44Z"/><path d="M35 92h52m-46 13h28m-38 13h22"/><circle cx="80" cy="167" r="19"/><circle cx="172" cy="167" r="19"/><circle cx="80" cy="167" r="7" fill="var(--jade)"/><circle cx="172" cy="167" r="7" fill="var(--jade)"/>`,
+ laptop:`<rect x="56" y="63" width="147" height="112" rx="12" fill="var(--jade)"/><rect x="66" y="73" width="127" height="90" rx="5"/><path d="M36 175h187q-2 17-21 17H56q-18 0-20-17Z"/><path d="M85 140l28-29 19 14 37-34m-20 0h20v19" fill="none" stroke-width="5"/>`,
+ sprout:`<path fill="var(--jade)" d="M127 136Q49 139 55 67Q125 68 127 136ZM128 113Q122 44 199 45Q197 110 128 113Z"/><path d="M128 151V112l45-43M128 136L79 91" fill="none"/><path d="M81 151h94l-12 50H93Z"/><rect x="73" y="140" width="110" height="19" rx="5"/>`
+};
+function previewArt(item){
+ const name=[
+  [/bond|bank|rate|loan|borrow|coupons/,'bank'],
+  [/ticket|gig|box office|matinee|seats|DJ|sponsor/,'ticket'],
+  [/delivery|fuel|van|rental|repair/,'truck'],
+  [/supply|inventory|warehouse|coats|supplier|input|machine|equipment/,'boxes'],
+  [/shop|burger|stand|lunch|store|pop-up|checkout|gym/,'shop'],
+  [/cash|pay|owner|money|dollar|long can|deposit|shutdown/,'wallet'],
+  [/invoice|refund|books|bill|sheet|depreciation|returns/,'receipt'],
+  [/saving|growth|year|invest|shares/,'sprout'],
+  [/trial|customer|studio|client|hours|laptop|cancellation/,'laptop']
+ ].find(([re])=>re.test(item.title))?.[1]||'chart';
+ return `<div class="visual sketch" aria-hidden="true"><svg viewBox="0 0 260 260" fill="var(--paper)" stroke="var(--outline)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+ <circle cx="132" cy="130" r="109" fill="var(--wash)" stroke="none"/>
+ ${scenes[name]}
+ <g fill="#ffe7a4"><rect x="169" y="197" width="56" height="11" rx="5"/><rect x="166" y="186" width="56" height="11" rx="5"/><rect x="170" y="175" width="56" height="11" rx="5"/><circle cx="202" cy="151" r="24"/></g>
+ <path d="M210 143Q201 137 195 143Q190 150 202 151Q214 152 209 159Q203 165 194 159M202 136V166" fill="none"/>
+ <path fill="var(--deep)" stroke="none" d="M47 45Q47 62 61 62Q47 62 47 79Q47 62 33 62Q47 62 47 45M223 83Q223 97 236 97Q223 97 223 112Q223 97 210 97Q223 97 223 83"/>
+ </svg></div>`
+}

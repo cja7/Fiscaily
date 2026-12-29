@@ -1,4 +1,4 @@
-import {visitor} from './metrics.js?v=d6';
+import {visitor} from './metrics.js?v=s8';
 const endpoint='/api/progress';
 const sessionKey='fiscaily.session';
 const guest='fiscaily1';
@@ -81,8 +81,16 @@ export function synchronize() {
     if(owner!==session) return;
     status('Syncing…');
     for(let attempt=0;attempt<4;attempt++) {
+      const version=preferenceVersion;
       const remote=await api(owner.key);
+      if(remote.preferences && owner===session && version===preferenceVersion && !saving)saveAppearance(remote.preferences);
       if (session!==owner) return;
+      if(remote.accountRef && !owner.accountRef) {
+        owner.accountRef=remote.accountRef;
+        owner.created=remote.created;
+        localStorage.setItem(sessionKey,JSON.stringify(owner));
+        window.dispatchEvent(new Event('account-date'));
+      }
       const local=readState();
       const progress=merge(remote.progress,local);
       if (JSON.stringify(clean(remote.progress))!==JSON.stringify(clean(progress))) {
@@ -109,6 +117,12 @@ async function request(path,data,legacy){
  if(!res.ok)throw Error(obj.error||'Please try again.')
  return obj
 }
+async function passwordProof(username,password){
+   const enc=new TextEncoder()
+   const base=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits'])
+   const bytes=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('fiscaily-v1/'+username),iterations:600000,hash:'SHA-256'},base,256)
+   return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+}
 function signInForm(mode='signin'){
  const login=mode==='signin',upgrade=mode==='upgrade'
  dialog.innerHTML=`<button class="close" aria-label="Close">×</button>
@@ -133,21 +147,25 @@ function signInForm(mode='signin'){
   const data=new FormData(form),username=data.get('username').toLowerCase(),password=data.get('password')
   if(!login&&password!==data.get('confirm')){note.textContent='Passwords do not match.';return}
   const legacy=upgrade?(session?.key||data.get('old')?.trim()):null
-  const progress=data.has('importGuest')||(session&&(legacy||session.username===username))?readState():{}
+  const carryGuest=!session && data.has('importGuest')
+  const progress=readState()
   const buttons=dialog.querySelectorAll('button');buttons.forEach(b=>b.disabled=true)
   note.textContent='Connecting…'
   try{
-   const enc=new TextEncoder()
-   const base=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits'])
-   const bytes=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('fiscaily-v1/'+username),iterations:600000,hash:'SHA-256'},base,256)
-   const proof=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+   const proof=await passwordProof(username,password)
    await queued
    const remote=await request('login',{username,proof,mode,visitor},legacy)
-   const local=crypto.randomUUID(),next={local,username,name:remote.name}
-   localStorage.setItem('fiscaily.user.'+local,JSON.stringify(merge(remote.progress,progress)))
+   const local=crypto.randomUUID(),next={local,username,name:remote.name,created:remote.created,accountRef:remote.accountRef}
+   const sameStudent=session?.accountRef && session.accountRef===remote.accountRef
+   const carry=carryGuest||sameStudent||(session?.key && session.key===legacy)
+   localStorage.setItem('fiscaily.user.'+local,JSON.stringify(merge(remote.progress,carry?progress:{})))
    localStorage.setItem(sessionKey,JSON.stringify(next))
    if(session?.local) localStorage.removeItem(storageKey())
-   session=next;onSync(true);dialog.close();synchronize()
+   session=next
+   const preferences=remote.preferences||{theme:document.documentElement.dataset.choice,motion:document.documentElement.dataset.motion!=='off'}
+   saveAppearance(preferences)
+   if(!remote.preferences)await setAppearance(preferences.theme,preferences.motion).catch(()=>{})
+   onSync(true);dialog.close();synchronize()
   }catch(err){note.textContent=err.message}
   finally{buttons.forEach(b=>b.disabled=false)}
  }
@@ -165,10 +183,11 @@ function profile(){
    if(account.classList.contains('pending')&&!confirm('Sign out and discard unsynced changes?'))return
    try{await request('logout',{})}catch{dialog.querySelector('[role=status]').textContent='Connect to the internet to finish signing out.';return}
    localStorage.removeItem(storageKey());localStorage.removeItem(sessionKey)
-   session=null;status('Guest');dialog.close();onSync(true)
+   localStorage.removeItem(prefKey()); session=null;window.dispatchEvent(new Event('apply-preferences'));status('Guest');dialog.close();onSync(true)
  }
  status(account.title)
 }
+export const accountInfo=()=>({username:session?.username,created:session?.created,legacy:!!session?.key});
 export const displayName=()=>session?.username || session?.name || '';
 export function setupAccount(refresh) {
   account=document.querySelector('#account');
@@ -184,4 +203,42 @@ export function setupAccount(refresh) {
   window.addEventListener('online',synchronize);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)synchronize();});
   synchronize();
+}
+
+let preferenceVersion=0,saving=false
+const prefKey=()=>'fiscaily.appearance.'+(session?.local||'guest')
+function saveAppearance(p) {
+ const value=JSON.stringify({theme:p.theme,motion:!!p.motion})
+ if(localStorage.getItem(prefKey())!==value)localStorage.setItem(prefKey(),value)
+ window.dispatchEvent(new Event('apply-preferences'))
+}
+export async function setAppearance(theme,motion){
+ const owner=session
+ if(saving)throw Error('Wait for the previous change to save.')
+ saving=true
+ preferenceVersion++
+ try{
+  if(owner?.username)await request('settings',{owner:owner.username,action:'appearance',theme,motion})
+  if(owner===session)saveAppearance({theme,motion})
+ }finally{saving=false;preferenceVersion++}
+}
+export async function editAccount(action,fields){
+ const owner=session
+ if(!owner?.username)throw Error('Sign in again.')
+ const username=fields.username?.toLowerCase()||owner.username
+ const payload={action,owner:owner.username,username}
+ if(action!=='available'){
+  payload.proof=await passwordProof(owner.username,fields.current)
+  if(action!=='revoke')payload.nextProof=await passwordProof(username,fields.password||fields.current)
+  await queued
+ }
+ if(owner!==session)throw Error('Account changed. Try again.')
+ const result=await request('settings',payload)
+ if(owner===session && result.username){
+  session={...owner,username:result.username,name:result.username}
+  localStorage.setItem(sessionKey,JSON.stringify(session))
+  status('Synced')
+  synchronize()
+ }
+ return result
 }

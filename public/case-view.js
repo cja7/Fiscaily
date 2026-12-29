@@ -1,10 +1,10 @@
-import {icon} from './ui.js?v=d6';
-import {bookmark} from './dashboard.js?v=d6';
-import {matchesAnswer,caseFor} from './cases.js?v=d6';
-import {challengeNumber} from './data.js?v=d6';
-import {explainMistake} from './daily.js?v=d6';
-import {explore,controls,bindControls,bounce} from './interact.js?v=d6';
-import {resultCard} from './practice.js?v=d6';
+import {icon} from './ui.js?v=s8';
+import {bookmark} from './dashboard.js?v=s8';
+import {matchesAnswer,caseFor} from './cases.js?v=s8';
+import {challengeNumber} from './data.js?v=s8';
+import {explainMistake} from './daily.js?v=s8';
+import {explore,controls,bindControls,bounce} from './interact.js?v=s8';
+import {resultCard} from './practice.js?v=s8';
 
 export function reviewItems(state,today){
  const result=[];
@@ -118,7 +118,7 @@ export function casePage(main,c,state,change,animate,reviewIndex){
       go.focus({preventScroll:true});bounce(go);
     }
     animate(feedback,5);
-    if(go.getBoundingClientRect().bottom>innerHeight)go.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    if(go.getBoundingClientRect().bottom>innerHeight)go.scrollIntoView({block:'nearest',behavior:(document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)?'instant':'smooth'});
   };
  }
  if(!review&&entry().done)finish();

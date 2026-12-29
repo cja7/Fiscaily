@@ -1,8 +1,8 @@
-import {money,ops,solveLab} from './daily.js?v=d6';
-import {icon} from './ui.js?v=d6';
+import {money,ops,solveLab} from './daily.js?v=s8';
+import {icon} from './ui.js?v=s8';
 
 export function bounce(el,wrong=false){
- if(!el?.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ if(!el?.animate||(document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion:reduce)').matches))return;
  const frames=wrong?['translateX(0)','translateX(-5px)','translateX(4px)','translateX(-2px)','none']:
  ['scale(1)','scale(.965) rotate(-.5deg)','scale(1.033) rotate(.65deg)','scale(.995) rotate(-.25deg)','none'];
  el.animate(frames.map(transform=>({transform})),{duration:wrong?260:360,easing:'ease-out'});

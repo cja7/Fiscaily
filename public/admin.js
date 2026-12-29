@@ -1,6 +1,6 @@
-import { caseFor } from './cases.js?v=d6'
-import {lessonFor} from './data.js?v=d6'
-import {topics} from './course.js?v=d6'
+import { caseFor } from './cases.js?v=s8'
+import {lessonFor} from './data.js?v=s8'
+import {topics} from './course.js?v=s8'
 const $=s=>document.querySelector(s),form=$('form'),view=$('#view'),msg=$('#msg'),out=$('#out')
 let days=30,seq=0,timer
 function lock(){seq++;view.replaceChildren();form.hidden=false;out.hidden=true;clearTimeout(timer)}

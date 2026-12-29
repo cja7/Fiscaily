@@ -15,6 +15,7 @@ That decision is the basis of the first lesson. In the new daily challenges, stu
 - **Daily practice.** Starting December 27, 2026, the calendar cycles through 60 distinct challenges in eight formats. Everyone gets the same challenge at midnight Eastern. Each seven-day window includes three or four quantitative activities and at most two explicit calculations.
 - **Independent study.** A shared introductory skill opens six branches with four skills each. Students can work on accounting and finance math in parallel.
 - **Review.** Students can retry missed questions, bookmark challenges and revisit past cases in the archive. The dashboard shows practice streaks, activity and a knowledge radar. Guests can practice locally and optionally bring their progress into an account.
+- **Settings.** Choose Mint, Graphite 2.0 or the system theme. Guests save preferences locally. Signed-in learners can sync their appearance, rename their account, update their password or sign out other devices.
 
 ## Check the math
 

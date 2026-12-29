@@ -7,7 +7,10 @@ async function derive(proof,salt){
  const k=await crypto.subtle.importKey('raw',encode(proof),'PBKDF2',false,['deriveBits'])
  return base(await crypto.subtle.deriveBits({name:'PBKDF2',salt:encode(salt),iterations:100000,hash:'SHA-256'},k,256))
 }
+const validName=v=>typeof v==='string'&&/^[a-zA-Z0-9_]{3,24}$/.test(v)
+const validProof=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
 const schema=[
+'CREATE TABLE IF NOT EXISTS preferences (student TEXT PRIMARY KEY, theme TEXT NOT NULL, motion INTEGER NOT NULL)',
 'CREATE TABLE IF NOT EXISTS students (id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0, progress TEXT NOT NULL)',
 'CREATE TABLE IF NOT EXISTS login (username TEXT PRIMARY KEY, student TEXT UNIQUE NOT NULL, salt TEXT, verifier TEXT, created INTEGER)',
 'CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, student TEXT, expires INTEGER)',
@@ -97,11 +100,48 @@ export default {async fetch(req,env){
   await run('DELETE FROM sessions WHERE token=?',token);cookie('sid','',0);return reply({})
  }
  const legacy=/^Bearer ([A-Za-z0-9_-]{32})$/.exec(req.headers.get('Authorization')||'')?.[1]
- const student=id=>one('SELECT name,revision,progress FROM students WHERE id=?',id)
+ const student=id=>one('SELECT name,revision,progress,(SELECT created FROM login WHERE student=students.id) AS created FROM students WHERE id=?',id)
+ const preferences=id=>one('SELECT theme,motion FROM preferences WHERE student=?',id)
+ if(path==='/api/settings'&&post){
+  const user=await one('SELECT login.* FROM sessions JOIN login USING(student) WHERE token=? AND expires>? AND username=?',token,now,b.owner||'')
+  if(!user)return fail('Session expired. Sign in again.',401)
+  const id=user.student
+  if(b.action==='appearance'){
+   if(!['system','mint','graphite'].includes(b.theme)||typeof b.motion!=='boolean')return fail('Invalid appearance.')
+   await run('INSERT INTO preferences(student,theme,motion) VALUES(?,?,?) ON CONFLICT(student) DO UPDATE SET theme=excluded.theme, motion=excluded.motion',id,b.theme,+b.motion)
+   return reply({saved:true})
+  }
+  if(b.action==='available'){
+   if(await limited('available',60))return blocked()
+   if(!validName(b.username))return fail('Use 3–24 letters, numbers or underscores.')
+   return reply({available:!await one('SELECT 1 FROM login WHERE username=?',b.username.toLowerCase())})
+  }
+  if(await limited('settings',12))return blocked()
+  if(!validProof(b.proof)||!equal(await derive(b.proof,user.salt),user.verifier))return fail('Check your current password.',403)
+  if(b.action==='revoke'){
+   await run('DELETE FROM sessions WHERE student=? AND token<>?',id,token)
+   return reply({saved:true})
+  }
+  if(!['rename','password'].includes(b.action)||!validProof(b.nextProof)||!validName(b.username))return fail('Invalid account change.')
+  const name=b.username.toLowerCase()
+  if((name===user.username)!==(b.action==='password')||b.proof===b.nextProof)return fail('Choose a different username or password.')
+  const salt=rand(),verifier=await derive(b.nextProof,salt)
+  // Keep progress and preferences on the same student. A fresh salt gates
+  // the other statements so a concurrent edit cannot invalidate the winner.
+  try{
+   const [change]=await db.batch([
+    sql('UPDATE login SET username=?,salt=?,verifier=? WHERE student=? AND verifier=? AND EXISTS(SELECT 1 FROM sessions WHERE student=? AND token=? AND expires>?)',name,salt,verifier,id,user.verifier,id,token,now),
+    sql('UPDATE students SET name=? WHERE id=? AND EXISTS(SELECT 1 FROM login WHERE student=? AND salt=?)',name,id,id,salt),
+    sql('DELETE FROM sessions WHERE student=? AND token<>? AND EXISTS(SELECT 1 FROM login WHERE student=? AND salt=?)',id,token,id,salt)
+   ])
+   if(!change.meta.changes)return fail('Account changed. Sign in again.',409)
+  }catch(e){if(String(e).includes('UNIQUE'))return fail('That username is taken.',409);throw e}
+  return reply({username:name})
+ }
  if(path==='/api/login'&&post){
   if(await limited('login',20))return blocked()
   const name=String(b.username||'').trim().toLowerCase()
-  if(!/^[a-z0-9_]{3,24}$/.test(name)||!/^([a-f0-9]{64})$/.test(b.proof))return fail('Check username and password.')
+  if(!/^[a-z0-9_]{3,24}$/.test(name)||!validProof(b.proof))return fail('Check username and password.')
   const found=await one('SELECT * FROM login WHERE username=?',name)
   const salt=found?.salt||rand()
   const verifier=await derive(b.proof,salt)
@@ -120,10 +160,11 @@ export default {async fetch(req,env){
    try{await db.batch(ops)}catch(e){if(String(e).includes('UNIQUE'))return fail('Account already exists.',409);throw e}
   }else return fail('Unknown action')
   const sid=rand()
-  await run('INSERT INTO sessions VALUES(?,?,?)',await hash(sid),id,now+30*day)
+  const issued=await run('INSERT INTO sessions SELECT ?,student,? FROM login WHERE student=? AND username=? AND verifier=?',await hash(sid),now+30*day,id,name,verifier)
+  if(!issued.meta.changes)return fail('Sign in again.',401)
   cookie('sid',sid,2592000)
   const row=await student(id)
-  return reply({...row,username:name,progress:JSON.parse(row.progress)})
+  return reply({...row,accountRef:await hash('account/'+id),preferences:await preferences(id),username:name,progress:JSON.parse(row.progress)})
  }
  if(path!=='/api/progress'||!['GET','PUT'].includes(req.method))return fail('Unknown route',404)
  const id=legacy?await hash(legacy):(await one('SELECT sessions.student FROM sessions JOIN login USING(student) WHERE token=? AND expires>? AND username=?',token,now,req.headers.get('X-Fiscaily-User')||''))?.student
@@ -136,6 +177,6 @@ export default {async fetch(req,env){
   return result.meta.changes?reply({revision:b.revision+1}):fail('Refresh progress',409)
  }
  const row=await student(id)
- return row?reply({...row,progress:JSON.parse(row.progress)}):fail('Please sign in again.',401)
+ return row?reply({...row,accountRef:await hash('account/'+id),preferences:await preferences(id),progress:JSON.parse(row.progress)}):fail('Please sign in again.',401)
  }catch(e){return fail('Service temporarily unavailable.',503)}
 }}
