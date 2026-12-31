@@ -1,4 +1,4 @@
-import {examples,daily} from './daily.js?v=s8';
+import {examples,daily} from './daily.js?v=web9';
 const cases=[
  {title:'What’s a company worth?',kind:'Valuation',icon:'layers',mins:2,skill:10,valuation:true,concept:'Use an EBITDA multiple to estimate enterprise value, then find what belongs to shareholders.',steps:[
  {tag:'Price the business',q:'What is the new enterprise value?',story:'A buyer offers eight times a bike maker’s annual EBITDA. That’s earnings before interest, taxes, depreciation and amortization. EBITDA just grew from $6 million to $7 million.',table:[['Annual EBITDA','Multiple'],['$7 million','8×']],options:['$48 million','$56 million','$64 million'],correct:[1],hint:'Multiply the latest earnings figure by eight.',why:'The offer is 8 × $7 million, or $56 million. Each extra $1 million of EBITDA adds $8 million to the offer at this multiple.',miss:['That was the offer before earnings grew.','','The multiple is eight. The company’s new EBITDA is $7 million.']},

@@ -1,10 +1,10 @@
-import {icon} from './ui.js?v=s8';
-import {bookmark} from './dashboard.js?v=s8';
-import {matchesAnswer,caseFor} from './cases.js?v=s8';
-import {challengeNumber} from './data.js?v=s8';
-import {explainMistake} from './daily.js?v=s8';
-import {explore,controls,bindControls,bounce} from './interact.js?v=s8';
-import {resultCard} from './practice.js?v=s8';
+import {icon} from './ui.js?v=web9';
+import {bookmark} from './dashboard.js?v=web9';
+import {matchesAnswer,caseFor} from './cases.js?v=web9';
+import {challengeNumber} from './data.js?v=web9';
+import {explainMistake} from './daily.js?v=web9';
+import {explore,controls,bindControls,bounce} from './interact.js?v=web9';
+import {resultCard} from './practice.js?v=web9';
 
 export function reviewItems(state,today){
  const result=[];

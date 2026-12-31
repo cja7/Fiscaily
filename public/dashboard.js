@@ -1,7 +1,7 @@
-import {icon} from './ui.js?v=s8';
-import {dayLabel,challengeNumber,lessonFor,topicIcons} from './data.js?v=s8';
-import {progress,topics,branches} from './course.js?v=s8';
-import {practiceCases,caseFor,launchDay} from './cases.js?v=s8';
+import {icon} from './ui.js?v=web9';
+import {dayLabel,challengeNumber,lessonFor,topicIcons} from './data.js?v=web9';
+import {progress,topics,branches} from './course.js?v=web9';
+import {practiceCases,caseFor,launchDay} from './cases.js?v=web9';
 
 const list=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const monthDay=day=>dayLabel(day,{month:'short',day:'numeric'});
@@ -56,10 +56,10 @@ function radar(scores) {
   <defs><linearGradient id="radfill" x2=".5" y2="1"><stop stop-color="#c8ffa4" stop-opacity=".58"/><stop offset="1" stop-color="#6fea9c" stop-opacity=".19"/></linearGradient></defs>
   ${[22,44,66,88].map(r=>`<polygon points="${polygon(scores.map(()=>r))}" class="mesh"/>`).join('')}
   ${scores.map((v,i)=>`<path d="M0 0 L${point(i,88)}" class="mesh"/>`).join('')}
-  <polygon class="blob" points="${polygon(scores.map(v=>22*v))}" fill="url(#radfill)" stroke="#bcfaa8" stroke-width="1.9"/>
+  <polygon class="blob" points="${polygon(scores.map(v=>11*v))}" fill="url(#radfill)" stroke="#bcfaa8" stroke-width="1.9"/>
   ${branches.map((name,i)=>{
-    const [x,y]=point(i,101),[a,b]=point(i,22*scores[i]);
-    return `<circle cx="${a}" cy="${b}" r="3.5" fill="#d1ffc1"/><a href="#tree/${1+i*4}" data-branch="${i}" aria-label="${name}, ${scores[i]} of 4"><text x="${x}" y="${y+(i===0?-7:i===3?6:0)}" text-anchor="${x>1?'start':x<-1?'end':'middle'}">${name}<tspan x="${x}" dy="14">${scores[i]}/4</tspan></text></a>`;
+    const [x,y]=point(i,101),[a,b]=point(i,11*scores[i]);
+    return `<circle cx="${a}" cy="${b}" r="3.5" fill="#d1ffc1"/><a href="#tree/${1+i*4}" data-branch="${i}" aria-label="${name}, ${scores[i]} of 8"><text x="${x}" y="${y+(i===0?-7:i===3?6:0)}" text-anchor="${x>1?'start':x<-1?'end':'middle'}">${name}<tspan x="${x}" dy="14">${scores[i]}/8</tspan></text></a>`;
   }).join('')}</svg></section>`;
 }
 function heat(complete,solved) {

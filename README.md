@@ -13,7 +13,7 @@ That decision is the basis of the first lesson. In the new daily challenges, stu
 ## Learning design
 
 - **Daily practice.** Starting December 27, 2026, the calendar cycles through 60 distinct challenges in eight formats. Everyone gets the same challenge at midnight Eastern. Each seven-day window includes three or four quantitative activities and at most two explicit calculations.
-- **Independent study.** A shared introductory skill opens six branches with four skills each. Students can work on accounting and finance math in parallel.
+- **Independent study.** A shared introductory skill opens six branches with four units and eight skills each. Each lesson includes a reading, an adjustable example and a check. Students can work on accounting and finance math in parallel.
 - **Review.** Students can retry missed questions, bookmark challenges and revisit past cases in the archive. The dashboard shows practice streaks, activity and a knowledge radar. Guests can practice locally and optionally bring their progress into an account.
 - **Settings.** Choose Mint, Graphite 2.0 or the system theme. Guests save preferences locally. Signed-in learners can sync their appearance, rename their account, update their password or sign out other devices.
 
@@ -47,7 +47,7 @@ Use a consistent currency and time period. Break-even pricing rounds up to a cen
 3. Open the local address printed by Wrangler. The development server provides a local D1 binding named `DB`. The worker creates its tables on first API use.
 4. Optional — To test the founder dashboard, set `ADMIN_SECRET` in a local `.dev.vars` file to a unique development password of at least 32 characters. Restart the server and open `/admin`. Keep production credentials out of local testing.
 
-This repository is maintained separately from the live Cloudflare Pages deployment. Pushing a commit here does not publish it.
+Cloudflare Pages uses direct uploads. To sync a release from a GitHub checkout, commit the intended changes on main and run `npm run release`. This tests, pushes to GitHub without force, verifies the remote commit, then packages its public directory for upload. It never stages local files or deploys by itself. For a rollback, select the previous production deployment in Cloudflare Pages and revert the corresponding GitHub release commit.
 
 ## Code guide
 

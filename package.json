@@ -5,6 +5,7 @@
   "type": "module",
   "engines": {"node": ">=22"},
   "scripts": {
+    "release": "bash tools/release.sh",
     "test": "node --test",
     "finance": "node tools/calculate.js",
     "dev": "npx wrangler@4 pages dev public --d1 DB --compatibility-date=2025-09-01"

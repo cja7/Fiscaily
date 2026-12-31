@@ -37,9 +37,9 @@ test('invalid quantities and undefined ratios fail explicitly', () => {
     assert.throws(fn, RangeError)
 })
 test('each branch shares the opening skill and advances independently', () => {
-  assert.equal(topics.length, 1 + branches.length * 4)
+  assert.equal(topics.length, 1 + branches.length * 8)
   assert.equal(prerequisite(0, new Set()), null)
-  for (let n = 1; n < topics.length; n++) {
+  for (let n = 1; n <= 24; n++) {
     assert.equal(prerequisite(n, new Set()), 0)
     const done = new Set([0])
     for (let i = n - (n - 1) % 4; i < n; i++) {

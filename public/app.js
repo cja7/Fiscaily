@@ -1,15 +1,15 @@
-import {track} from './metrics.js?v=s8';
-import { bindPractice, validate, resultCard } from "./practice.js?v=s8";
-import { dayAt, challengeNumber, lessonFor } from "./data.js?v=s8";
-import { treePage, bindTree, glossaryPage, topics, bindPreviews } from "./course.js?v=s8";
-import { showSettings } from "./settings.js?v=s8";
-import { setupAccount, storageKey, readState, synchronize, displayName } from "./account.js?v=s8";
+import {track} from './metrics.js?v=web9';
+import { bindPractice, validate, resultCard } from "./practice.js?v=web9";
+import { dayAt, challengeNumber, lessonFor } from "./data.js?v=web9";
+import { treePage, bindTree, glossaryPage, topics, bindPreviews } from "./course.js?v=web9";
+import { showSettings } from "./settings.js?v=web9";
+import { setupAccount, storageKey, readState, synchronize, displayName } from "./account.js?v=web9";
 
-import { dailyPage } from './pages.js?v=s8';
-import { shell, selectNav, transition, enter, toast, badges } from './shell.js?v=s8';
-import { casePage, reviewPage } from './case-view.js?v=s8';
-import { caseFor, practiceCases, launchDay } from './cases.js?v=s8';
-import { showDashboard, bookmark, shelf } from './dashboard.js?v=s8';
+import { dailyPage } from './pages.js?v=web9';
+import { shell, selectNav, transition, enter, toast, badges } from './shell.js?v=web9';
+import { casePage, reviewPage } from './case-view.js?v=web9';
+import { caseFor, practiceCases, launchDay } from './cases.js?v=web9';
+import { showDashboard, bookmark, shelf } from './dashboard.js?v=web9';
 
 const main=document.getElementById('main');
 const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)');
@@ -43,8 +43,8 @@ function changeEntry(day, change) {
 
 function getRoute() {
   const hash=location.hash.slice(1);
-  const tree=/^tree(?:\/(\d+))?$/.exec(hash);
-  if(tree) return {tab:'tree',day:topics[Number(tree[1])] ? Number(tree[1]) : 0};
+  const tree=/^tree(?:\/(\d+)(?:\/([0-5]))?)?$/.exec(hash);
+  if(tree) return {tab:'tree',day:topics[Number(tree[1])] ? Number(tree[1]) : null,index:Number(tree[2]||0)};
   const number=/^skill\/(\d+)$/.exec(hash);
   if(number && +number[1]<=today) return {tab:'skills',day:+number[1]};
   if(hash==='skills'||hash==='daily') {
@@ -64,9 +64,10 @@ function getRoute() {
   }
   return {tab:['glossary','archive','bookmarks','review','settings'].includes(hash)?hash:'home',day:today};
 }
-let closePreview;
+let closePreview, disconnectMap;
 function render(replay=false) {
   closePreview?.();
+  disconnectMap?.(); disconnectMap=undefined;
   closePreview=undefined;
   main.onpointerdown=main.onkeydown=null;
   main.dataset.page=route.tab;
@@ -78,8 +79,8 @@ function render(replay=false) {
   } else if(route.tab==='settings') {
     showSettings(main);
   } else if(route.tab==='tree') {
-    main.innerHTML=treePage(state,route.day);
-    bindTree(main,route.day,state,changeEntry,render);
+    main.innerHTML=treePage(state,route.day,route.index);
+    disconnectMap=bindTree(main,route.day,state,changeEntry,render);
   } else if(route.tab==='glossary') {
     main.innerHTML=glossaryPage();
     main.querySelector('input').oninput=e=>{
@@ -97,7 +98,7 @@ function render(replay=false) {
     main.innerHTML=dailyPage(route.day,today,state,replay);
     bindPractice(main,lessonFor(route.day));
   } else shelf(main,route.tab==='bookmarks',today,state);
-  if(route.tab==='home'||route.tab==='tree')closePreview=bindPreviews(main);
+  if(route.tab==='home')closePreview=bindPreviews(main);
   const title=route.tab==='skills'&&!route.key?lessonFor(route.day).title:route.tab==='home'?'One finance skill a day':main.querySelector('h1').textContent;
   document.title=title+' · Fiscaily';
 }
@@ -109,20 +110,6 @@ function navigate() {
   const sequence=++navigationSequence;
   const next=getRoute();
   if(next.tab===route.tab&&next.day===route.day&&next.key===route.key&&next.index===route.index){selectNav(next.tab);return}
-  const view=main.querySelector('.viewport');
-  if(next.tab==='tree'&&route.tab==='tree'&&view) {
-    const {scrollTop,scrollLeft}=view;
-    const width=view.firstElementChild.style.width;
-    route=next;
-    render();
-    const updated=main.querySelector('.viewport');
-    updated.firstElementChild.style.width=width;
-    updated.scrollTo(scrollLeft,scrollTop);
-    const panel=main.querySelector('.study');
-    enter(panel);
-    if(innerWidth<800) panel.scrollIntoView({block:'nearest'});
-    return;
-  }
   const order=['home','skills','tree','review','archive','bookmarks','glossary','settings'];
   const direction=order.indexOf(next.tab)-order.indexOf(route.tab);
   closePreview?.();

@@ -1,12 +1,13 @@
-import { caseFor } from './cases.js?v=s8';
-import {lessonFor,dayLabel} from './data.js?v=s8';
-import {icon} from './ui.js?v=s8';
+import {extension,parents,units,routes,labs} from './curriculum.js?v=web9';
+import {webMarkup,bindWeb,earned} from './web.js?v=web9';
+import { caseFor } from './cases.js?v=web9';
+import {lessonFor,dayLabel} from './data.js?v=web9';
+import {icon} from './ui.js?v=web9';
 
 export const branches=['Accounting','Valuation','Investing','Corporate finance','Markets','Finance math'];
-const subjects=['cash','layers','chart','pricing','bar','comparison'];
 // Each row is a self-contained lesson, application, hint and worked answer.
 export const topics=[
-  ['Profit basics','Revenue is what customers pay. Subtract expenses from revenue to find profit. A business can sell more and still earn less if costs rise faster.','A café sells $500 of drinks and spends $380. How many dollars of profit remain?',120,'USD','Subtract the cost of running the café.','$500 − $380 = $120.'],
+  ['Profit basics','Revenue records sales earned, even if customers pay later. Subtract expenses from revenue to find profit. A business can sell more and still earn less if costs rise faster.','A café sells $500 of drinks and spends $380. How many dollars of profit remain?',120,'USD','Subtract the cost of running the café.','$500 − $380 = $120.'],
   ['Profit margin','A margin expresses profit as a share of sales. Divide profit by revenue and multiply by 100.','A store keeps $60 from $400 in sales. What is its profit margin?',15,'%','Use revenue as the denominator.','60 ÷ 400 × 100 = 15%.'],
   ['Gross profit','Cost of goods sold covers what you spent on products sold. Gross profit subtracts this cost from sales before overhead.','A retailer sells $900 of stock that cost $540. Rent was $80. Find gross profit in dollars.',360,'USD','Leave rent out at this step.','$900 − $540 = $360 before rent.'],
   ['Operating income','An income statement moves from gross profit to operating income by subtracting operating expenses such as rent, wages and depreciation.','Gross profit is $600. Wages are $180 and rent is $70. What is operating income in dollars?',350,'USD','Deduct both operating costs.','$600 − $180 − $70 = $350.'],
@@ -32,6 +33,7 @@ export const topics=[
   ['Compounding','When returns stay invested, each year starts from the previous year’s ending balance. Multiply by the growth factor once per year.','Invest $100 for two years at 10% compounded annually. Find the final balance.',121,'USD','Multiply by 1.1 twice.','$100 grows to $110, then $121.'],
   ['Net present value','Net present value subtracts the initial investment from the present value of future cash flows. Positive NPV indicates value above the assumed required return.','Pay $90 now to receive $121 in two years. Using 10% annual discounting, what is NPV?',10,'USD','Discount twice before deducting $90.','$121 ÷ 1.1² − $90 = $10.']
 ];
+topics.push(...extension);
 const credit={'Profit margin':1,'Cash runway':13,'Percent change':21,'Weighted average':22,'Friday case · Rising sales':3};
 export function progress(state) {
   const complete=new Set();
@@ -55,135 +57,111 @@ export function progress(state) {
       activity.get(d).push({title,done:d===finish,tries:item.tries});
     }
   }
-  const scores=branches.map((_,b)=>topics.slice(1+4*b,5+4*b).filter((_,i)=>complete.has(1+4*b+i)).length);
+  const scores=routes.map(ids=>ids.filter(i=>complete.has(i)).length);
   return {complete,activity,scores};
 }
-export function prerequisite(n,done) {
-  if(!n) return null;
-  if(!done.has(0)) return 0;
-  for(let i=n-(n-1)%4;i<n;i++) if(!done.has(i)) return i;
-  return null;
+export function prerequisite(n,done){
+ if(!n)return null;
+ const p=parents[n];
+ return prerequisite(p,done)??(done.has(p)?null:p);
 }
-function point(i,r) {
-  const theta=i*Math.PI/3;
-  return [Math.sin(theta)*r,-Math.cos(theta)*r];
+const branchOf=n=>routes.findIndex(ids=>ids.includes(n));
+const slug=n=>'#tree/'+n;
+function format(n,unit){
+ const v=Number(n.toFixed(2)).toLocaleString('en-US');
+ return unit.startsWith('$')?('$'+v+(unit==='$m'?'m':'')):v+unit;
 }
-function polygon(radii) {
-  return radii.map((r,i)=>point(i,r).join(',')).join(' ');
+function experiment(n,x){
+ const [,name,u,min,max,step,start,result,v,fn,formula]=labs[n];
+ const baseline=start===min?start+step:start-step;
+ const values=[baseline,x];
+ const low=Math.min(0,fn(min),fn(max)),high=Math.max(0,fn(min),fn(max)),range=high-low||1;
+ return `<div class="lab-legend"><span>${name}</span><span>${result}</span></div>
+ ${values.map((i,k)=>`<div class="lab-line${fn(i)<0?" loss":""}"><span>${format(i,u)}</span><div><i style="margin-left:${(Math.min(fn(i),0)-low)/range*100}%;width:${Math.abs(fn(i))/range*100}%"></i></div><strong>${format(fn(i),v)}</strong></div>`).join('')}
+ <div class="equation">${formula}</div>`;
 }
-export function treePage(state,selected) {
-  const {complete}=progress(state);
-  const branch=Math.floor((selected-1)/4);
-  const [title,method,question,,unit,hint,solution]=topics[selected];
-  const need=prerequisite(selected,complete);
-  const done=complete.has(selected);
-  const next=selected===0?1:selected%4?selected+1:null;
-  const buttons=[],paths=[];
-  function node(index,x,y) {
-    const finished=complete.has(index);
-    const locked=prerequisite(index,complete)!==null && !finished;
-    const sym=finished?'check':locked?'lock':index?subjects[Math.floor((index-1)/4)]:'spark';
-    buttons.push(`<a class="node ${finished?'finished':locked?'locked':'ready'}" href="#tree/${index}" style="left:${50+x}%;top:${50+y}%" ${index===selected?'aria-current="step"':''} data-skill="${index}" aria-label="${topics[index][0]}, ${finished?'complete':locked?'locked':'available'}">${icon(sym)}</a>`);
+export function treePage(state,selected,branch){
+ const {complete,scores}=progress(state);
+ if(selected==null)return webMarkup(branches,topics,complete,prerequisite,state);
+ const b=selected?branchOf(selected):branch??0;
+ const ids=routes[b],pos=ids.indexOf(selected);
+ const [title,definition,question,,measure,hint,solution]=topics[selected];
+ const [story,name,u,min,max,step,start]=labs[selected];
+ const done=complete.has(selected),need=done?null:prerequisite(selected,complete);
+ const open=n=>!complete.has(n)&&prerequisite(n,complete)===null;
+ const next=ids.find(n=>parents[n]===selected&&open(n))??ids.find(open);
+ const url=i=>i===0?'#tree/0/'+b:slug(i);
+ const link=i=>`<a href="${url(i)}" ${i===selected?'aria-current="step"':''}>
+ <i>${icon(complete.has(i)?'check':prerequisite(i,complete)!==null?'lock':i===selected?'skill':'play')}</i>${topics[i][0]}</a>`;
+ const locked=need!==null;
+ return `<div class="lesson-top"><a href="#tree">${icon('prev')} Skill tree</a>
+ <select aria-label="Choose branch">${branches.map((label,i)=>`<option value="${i}" ${b===i?'selected':''}>${label}</option>`).join('')}</select>
+ <span>${scores[b]} of 8 skills</span><progress max="8" value="${scores[b]}"></progress></div>
+ <div class="study-grid"><aside class="panel syllabus"><button aria-expanded="false" aria-controls="chapters">Course outline ${icon('chevron')}</button><h2>Course outline</h2>
+ <div id="chapters"><div class="core-link">${link(0)}</div>
+ ${units[b].map((label,j)=>`<details ${(Math.max(pos,0)>>1)===j?'open':''}><summary><small>Unit ${j+1}</small>${label}${icon('chevron')}</summary>${ids.slice(j*2,j*2+2).map(link).join('')}</details>`).join('')}</div></aside>
+ <section class="panel reader"><div class="stages">${['Read','Explore','Quick check'].map((s,i)=>`<button data-stage="${i}" aria-pressed="${!i}" ${locked&&i===2?'disabled':''}>${icon(['skill','comparison',locked?'lock':'target'][i])}${s}</button>`).join('')}</div>
+ <div class="lesson-content"><div class="lesson-tag">${!selected?'Shared foundation':'Unit '+(1+(pos>>1))+' · Lesson '+(1+pos%2)} <span>·</span> ${done?'Completed':locked?'Preview':'1 min read'}</div>
+ <h1 tabindex="-1">${title}<span>.</span></h1>
+ <div data-pane="0">${locked?`<a class="prereq" href="${url(need)}">${icon("lock")} Start with ${topics[need][0]} ${icon("arrow")}</a>`:""}<p>${definition}</p><p>${story}</p>
+ <div class="lab">${experiment(selected,start)}</div>
+ <div class="reader-actions"><button class="btn primary" data-go="1">Explore the numbers ${icon('arrow')}</button></div></div>
+ <div data-pane="1" hidden><p>${story}</p>
+ <div class="lab"><div id="live-bars">${experiment(selected,start)}</div>
+ <label for="assume">${name}<output for="assume">${format(start,u)}</output></label>
+ <input id="assume" type="range" min="${min}" max="${max}" step="${step}" value="${start}">
+ <div class="ends"><span>${format(min,u)}</span><span>${format(max,u)}</span></div></div>
+ ${locked?`<p>Complete <b>${topics[need][0]}</b> to unlock the next step.</p><div class="reader-actions"><a class="btn primary" href="${url(need)}">Go to prerequisite ${icon('arrow')}</a></div>`:
+ `<div class="reader-actions"><button class="btn primary" data-go="2">${done?'Review answer':'Quick check'} ${icon('arrow')}</button></div>`}</div>
+ <div data-pane="2" hidden>${locked?'':`<p>${question}</p>
+ ${done?`<div class="lab solved">${icon('check')}<strong>Skill complete</strong><p>${solution}</p></div>
+ <div class="reader-actions"><a href="#tree">View map</a><a class="btn primary" href="${next!=null?url(next):'#tree'}">${next!=null?'Next · '+topics[next][0]:'Branch complete'} ${icon('arrow')}</a></div>`:
+ `<form id="tree-answer"><label>Answer (${measure})<input name="value" type="number" required step="any" inputmode="decimal" autocomplete="off"></label>
+ <button class="btn primary">Check answer ${icon('arrow')}</button></form>
+ <p role="status" class="response"></p><details><summary>Show hint</summary><p>${hint}</p></details>`}`}</div>
+ </div></section></div>`;
+}
+export function bindTree(main,n,state,change,refresh){
+ if(n==null)return bindWeb(main);
+ const {complete}=progress(state),key='s'+n;
+ const outline=main.querySelector('.syllabus button');
+ outline.onclick=()=>outline.setAttribute('aria-expanded',outline.getAttribute('aria-expanded')!=='true');
+ main.querySelector('.lesson-top select').onchange=e=>{
+  const ids=routes[+e.target.value];
+  location.hash=slug(ids.find(i=>!complete.has(i)&&prerequisite(i,complete)===null)??ids.find(i=>!complete.has(i))??ids[0]);
+ };
+ function show(stage){
+  for(const pane of main.querySelectorAll('[data-pane]'))pane.hidden=pane.dataset.pane!==stage;
+  for(const btn of main.querySelectorAll('[data-stage]'))btn.setAttribute('aria-pressed',btn.dataset.stage===stage);
+  main.querySelector('.lesson-tag').hidden=stage!=='0';
+  main.querySelector('h1').focus({preventScroll:true});
+  const reader=main.querySelector('.reader');
+  if(reader.getBoundingClientRect().top<0) reader.scrollIntoView({block:'start'});
+  if(!state[key]?.play&&prerequisite(n,complete)===null)change(key,()=>({play:true}));
+ }
+ main.querySelectorAll('[data-stage],[data-go]').forEach(btn=>btn.onclick=()=>show(btn.dataset.stage??btn.dataset.go));
+ const slider=main.querySelector('#assume');
+ slider.oninput=()=>{
+  main.querySelector('#live-bars').innerHTML=experiment(n,+slider.value);
+  main.querySelector('output').value=format(+slider.value,labs[n][2]);
+  slider.setAttribute('aria-valuetext',format(+slider.value,labs[n][2])+', '+labs[n][7]+' '+format(labs[n][9](+slider.value),labs[n][8]));
+ };
+ const form=main.querySelector('#tree-answer');
+ if(!form)return;
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const value=form.elements.value.valueAsNumber;
+  const done=value===topics[n][3];
+  change(key,old=>old.done?{}:{play:true,done,last:value,tries:old.tries+1});
+  if(done){
+   earned(n); refresh();main.querySelector('[data-stage="2"]').click();
+   main.querySelector('.solved').setAttribute('role','status');
+   main.querySelector('.solved + div .primary').focus({preventScroll:true});
+  }else{
+   main.querySelector('.response').textContent='Try again. '+topics[n][5];
+   form.elements.value.select();
   }
-  node(0,0,0);
-  branches.forEach((name,b)=>{
-    let last=[0,0];
-    for(let j=0;j<4;j++){
-      const n=1+4*b+j;
-      const pos=point(b+[0,.055,-.045,0][j],11+j*9.5);
-      paths.push(`<path d="M${last} L${pos}" class="${complete.has(j?n-1:0)?'lit':''}"/>`);
-      node(n,...pos);
-      last=pos;
-    }
-    const [x,y]=point(b,46);
-    buttons.push(`<a class="branch-label" data-branch="${b}" href="#tree/${1+b*4}" style="left:${50+x}%;top:${50+y+(b%3===0?0:Math.sign(y)*6)}%">${name}</a>`);
-  });
-  const action=done?`<p>${method}</p><p>${question}</p><div class="worked-result"><span>${solution}</span></div>
-    <a class="btn primary" href="#tree/${next??0}">${next?'Next skill':'Back to core'}</a>`:
-    need!==null?`<p>Start with <b>${topics[need][0]}</b> and complete the earlier skills in this branch.</p><a class="btn primary" href="#tree/${need}">Go to prerequisite</a>`:
-    `<p>${method}</p><h3>Try it</h3><p>${question}</p><form id="tree-answer"><label>Answer (${unit})<input required inputmode="decimal" type="number" step="any" min="0" name="value"></label><button class="btn primary">Check answer</button></form><p role="status" class="feedback"></p><details class="hint"><summary>Hint</summary><p>${hint}</p></details>`;
-  const first=branch<0?0:branch*4+1;
-  return `<div class="page-head"><div><h1 tabindex="-1">Skill tree</h1><p>Start at the center, then follow a branch. Matching number exercises count here too.</p></div><span class="date-chip">${complete.size} of 25 complete</span></div>
-    <div class="tree-layout"><section class="panel atlas"><div class="map-tools" role="group" aria-label="Skill tree zoom">
-      <button data-zoom="-1" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
-      <button data-zoom="0"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M7 3H4Q3 3 3 4V7M13 3h3q1 0 1 1v3M3 13v3q0 1 1 1h3M17 13v3q0 1-1 1h-3"/></svg>Fit</button>
-      <button data-zoom="1" aria-label="Zoom in"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
-    </div>
-    <div class="viewport"><div class="map"><svg viewBox="-50 -50 100 100" aria-hidden="true">
-    ${[11,20.5,30,39.5].map(r=>`<circle r="${r}"/>`).join('')}${paths.join('')}</svg>${buttons.join('')}</div></div>
-    <div class="map-key"><span>● Completed</span><span>◉ Available</span><span>${icon('lock')} Locked</span></div></section>
-    <section class="panel block study"><div class="panel-head"><span>${branches[branch]||'Core'}</span><span class="topic-chip">${done?'Completed':need!==null?'Locked':selected && selected%4===0?'Analyst':'Foundations'}</span></div>
-    <h2>${title}</h2>${action}
-    <div class="path-list">${(branch<0?branches.map((_,i)=>1+4*i):[first,first+1,first+2,first+3]).map(n=>`<a href="#tree/${n}" class="${n===selected?'selected':''}">${icon(complete.has(n)?'check':prerequisite(n,complete)!==null?'lock':'target')}${branch<0?branches[(n-1)/4]:topics[n][0]}</a>`).join('')}</div></section></div>`;
-}
-export function bindTree(main,selected,state,change,refresh) {
-  const view=main.querySelector('.viewport');
-  const map=view.querySelector('.map');
-  let drag, frame, target;
-  function stopZoom() {
-    cancelAnimationFrame(frame);
-    target=null;
-  }
-  main.querySelectorAll('[data-zoom]').forEach(button=>button.onclick=()=>{
-    const delta=Number(button.dataset.zoom);
-    const start=map.getBoundingClientRect().width/view.clientWidth;
-    const base=target??start;
-    stopZoom();
-    target=delta?Math.min(2.5,Math.max(1,base+delta*.5)):1;
-    const centerX=(view.scrollLeft+view.clientWidth/2)/map.clientWidth;
-    const centerY=(view.scrollTop+view.clientHeight/2)/map.clientHeight;
-    const begin=performance.now();
-    const duration=(document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)?0:340;
-    if(duration && button.animate) {
-      button.getAnimations().filter(a=>a.id==='zoom-pop').forEach(a=>a.cancel());
-      button.animate([
-        { transform:'scale(.9)' },
-        { transform:'scale(1.075) rotate('+ (delta||1)*3 +'deg)', offset:.34 },
-        { transform:'scale(.985) rotate('+ (delta||1)*-1.5 +'deg)', offset:.68 },
-        { transform:'none' }
-      ],{id:'zoom-pop',duration:310,easing:'ease-out'});
-    }
-    function step(now) {
-      if(!view.isConnected) return;
-      const t=duration?Math.min(1,Math.max(0,(now-begin)/duration)):1;
-      const eased=1-(1-t)**3;
-      const zoom=start+(target-start)*eased;
-      map.style.width=zoom*100+'%';
-      const size=view.clientWidth*zoom;
-      view.scrollTo(centerX*size-view.clientWidth/2,centerY*size-view.clientHeight/2);
-      if(t<1) frame=requestAnimationFrame(step);
-      else target=null;
-    }
-    frame=requestAnimationFrame(step);
-  });
-  view.addEventListener('wheel',stopZoom,{passive:true});
-  view.onpointerdown=e=>{
-    stopZoom();
-    if(e.target.closest('a')||e.pointerType==='touch') return;
-    drag=[e.clientX+view.scrollLeft,e.clientY+view.scrollTop];
-    view.setPointerCapture(e.pointerId);
-  };
-  view.onpointermove=e=>{if(drag)view.scrollTo(drag[0]-e.clientX,drag[1]-e.clientY);};
-  view.onlostpointercapture=()=>drag=null;
-  const form=main.querySelector('#tree-answer');
-  if(!form) return;
-  const key='s'+selected;
-  const input=form.elements.value;
-  if(Number.isFinite(state[key]?.last))input.value=state[key].last;
-  input.oninput=()=>{
-    if(!state[key]?.play) change(key,()=>({play:true}));
-    main.querySelector('.feedback').textContent='';
-  };
-  form.onsubmit=e=>{
-    e.preventDefault();
-    const value=input.valueAsNumber;
-    const done=value===topics[selected][3];
-    change(key,old=>old.done?{}:{play:true,done,last:value,tries:old.tries+1});
-    if(done) {
-      refresh();
-      main.querySelector('.study .btn')?.focus({preventScroll:true});
-    } else main.querySelector('.feedback').textContent='Try again. '+topics[selected][5];
-  };
+ };
 }
 
 export function glossaryPage() {

@@ -1,4 +1,4 @@
-import {visitor} from './metrics.js?v=s8';
+import {visitor} from './metrics.js?v=web9';
 const endpoint='/api/progress';
 const sessionKey='fiscaily.session';
 const guest='fiscaily1';

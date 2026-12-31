@@ -1,5 +1,5 @@
-import { icon } from './ui.js?v=s8';
-import { search, todayKey } from './dashboard.js?v=s8';
+import { icon } from './ui.js?v=web9';
+import { search, todayKey } from './dashboard.js?v=web9';
 
 const nav=document.querySelector('#sidebar');
 const shade=document.querySelector('#shade');

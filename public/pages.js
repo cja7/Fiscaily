@@ -1,6 +1,6 @@
-import { controls, explain } from "./practice.js?v=s8";
-import { challengeNumber, dateFor, dayLabel, displayAnswer, lessonFor, topicIcons } from "./data.js?v=s8";
-import { icon, ring } from "./ui.js?v=s8";
+import { controls, explain } from "./practice.js?v=web9";
+import { challengeNumber, dateFor, dayLabel, displayAnswer, lessonFor, topicIcons } from "./data.js?v=web9";
+import { icon, ring } from "./ui.js?v=web9";
 
 
 function pageHead(title, subtitle, date) {

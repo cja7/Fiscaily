@@ -1,5 +1,5 @@
-import {accountInfo,setAppearance,editAccount} from './account.js?v=s8'
-import {icon} from './ui.js?v=s8'
+import {accountInfo,setAppearance,editAccount} from './account.js?v=web9'
+import {icon} from './ui.js?v=web9'
 
 const themes=[['mint','Mint','Light'],['graphite','Graphite 2.0','Dark'],['system','System','Match device']]
 function choice([key,title,detail]){

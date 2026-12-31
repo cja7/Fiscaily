@@ -45,7 +45,7 @@ test('legacy credits survive case completion without granting unrelated tree ski
   assert.deepEqual(result.complete,progress(old).complete);
   assert.equal(result.activity.get(22).length,2);
   assert.equal(result.activity.get(23)[0].title,caseFor('c22').title);
-  assert.equal(topics.length,25);
+  assert.equal(topics.length,49);
 });
 test('the dashboard handles first visits, earlier progress, calendar changes and future dates',()=>{
   for(const day of [22,23,24,25,26,27,28,29,30,31,32,134,211,365,498]) {

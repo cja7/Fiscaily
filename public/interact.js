@@ -1,5 +1,5 @@
-import {money,ops,solveLab} from './daily.js?v=s8';
-import {icon} from './ui.js?v=s8';
+import {money,ops,solveLab} from './daily.js?v=web9';
+import {icon} from './ui.js?v=web9';
 
 export function bounce(el,wrong=false){
  if(!el?.animate||(document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion:reduce)').matches))return;
